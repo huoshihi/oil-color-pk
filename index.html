@@ -446,7 +446,7 @@ function knifeHide(){$('knife').classList.remove('on')}
 
 /* ---------- sound (synthesised, no files) ---------- */
 let AC=null,muted=false;try{muted=localStorage.getItem('oilMute')==='1'}catch(e){}
-function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();setTimeout(()=>loadSfx(),0)}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
 function noiseBuf(len){const b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function sndDrop(big){
  if(muted||!audio())return;const t=AC.currentTime+.42,out=AC.createGain();out.gain.value=.55;out.connect(AC.destination);
@@ -480,34 +480,38 @@ const ok=()=>!muted&&audio();
 function sClick(){if(!ok())return;const t=AC.currentTime;tone(1650,t,.05,{type:'triangle',vol:.07});hiss(t,.03,{type:'highpass',f0:3000,vol:.04,at:.002})}
 // tube squeeze: wet squish + soft blorp
 function sSquish(){if(!ok())return;const t=AC.currentTime;hiss(t,.17,{f0:500,f1:1400,q:2.5,vol:.22,at:.03});tone(220,t+.06,.12,{vol:.12,to:120,at:.01})}
-// palette knife stirring: wet, sticky paint swirl when there is paint under the knife; dry scrape on bare wood
-let scr=null,scrT=0,lastSq=0;
-function scrapeOn(){if(!ok()||scr)return;
+// palette knife on the wooden palette: a real recording (CC0, Freesound #413720 "Scrape - palette knife" by are_the),
+// replayed as overlapping scrapes whose rate, pitch and loudness follow the finger; muffled where the knife is in paint.
+const KNIFE_URLS=['knife.mp3','https://cdn.freesound.org/previews/413/413720_6409889-hq.mp3'];
+let knifeBuf=null,knifeNorm=1,sbLoading=false;
+async function loadSfx(){if(sbLoading||!AC)return;sbLoading=true;
+ for(const u of KNIFE_URLS){try{const r=await fetch(u);if(!r.ok)continue;const buf=await AC.decodeAudioData(await r.arrayBuffer());
+  const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));knifeNorm=pk?Math.min(4,.8/pk):1;knifeBuf=buf;return}catch(e){}}}
+let scr=null,scrT=0,lastGrain=0,lastSq=0;
+function grain(mv,w){
+ const src=AC.createBufferSource();src.buffer=knifeBuf;src.playbackRate.value=.78+.42*mv+(Math.random()-.5)*.16;
+ const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=w>.1?1300+900*(1-w)+Math.random()*300:9000;f.Q.value=.7;
+ const g=AC.createGain(),t=AC.currentTime,v=(.3+.7*mv)*knifeNorm*(w>.1?1.15:.85)*(.8+Math.random()*.4);
+ g.gain.setValueAtTime(v,t);src.connect(f).connect(g).connect(AC.destination);
+ const off=Math.random()*.05;src.start(t,off);src.stop(t+knifeBuf.duration);}
+function scrapeOn(){if(!ok()||scr)return;loadSfx();
+ if(knifeBuf){scr={real:true};return}
+ // fallback while the recording is not loaded yet
  const n=AC.createBufferSource();n.buffer=noiseBuf(2);n.loop=true;
- // wet body: low, thick, slowly wobbling
- const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.Q.value=4;
- const wg=AC.createGain();wg.gain.value=0;
- const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=7;lg.gain.value=180;lfo.connect(lg).connect(lp.frequency);lfo.start();
- n.connect(lp).connect(wg).connect(AC.destination);
- // dry scrape on bare wood
  const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=1.2;const dg=AC.createGain();dg.gain.value=0;
- n.connect(bp).connect(dg).connect(AC.destination);
- n.start();scr={n,lp,wg,bp,dg,lfo}}
-function squelch(w){const t=AC.currentTime,r=Math.random;
- hiss(t,.06+r()*.07,{f0:240+r()*220,f1:800+r()*700,q:5,vol:.1+.1*Math.min(1,w),at:.008});
- if(r()<.4)tone(150+r()*70,t+.01,.09,{vol:.07,to:80,at:.005});
- if(r()<.25)tone(600+r()*500,t+.03,.05,{vol:.03,to:300})}
+ n.connect(bp).connect(dg).connect(AC.destination);n.start();scr={n,bp,dg}}
 function scrape(speed,wet=1){if(!scr)scrapeOn();if(!scr)return;
- const t=AC.currentTime,w=Math.min(1,wet/.6),mv=Math.min(1,speed/8);
- scr.wg.gain.cancelScheduledValues(t);scr.dg.gain.cancelScheduledValues(t);
- scr.wg.gain.setTargetAtTime(w>.05?(.06+.38*mv)*w:0,t,.03);
- scr.dg.gain.setTargetAtTime((1-w)*(.02+.14*mv),t,.03);
- scr.lp.frequency.setTargetAtTime(380+520*mv,t,.06);scr.lfo.frequency.setTargetAtTime(4+9*mv,t,.1);
- const now_=performance.now(),gap=150-110*mv;
- if(w>.15&&speed>.4&&now_-lastSq>gap*(.7+Math.random()*.6)){lastSq=now_;squelch(w)}
- clearTimeout(scrT);scrT=setTimeout(()=>{if(scr){const t2=AC.currentTime;scr.wg.gain.setTargetAtTime(0,t2,.05);scr.dg.gain.setTargetAtTime(0,t2,.05)}},90)}
-function scrapeOff(){if(!scr)return;const s_=scr;scr=null;const t=AC.currentTime;s_.wg.gain.setTargetAtTime(0,t,.06);s_.dg.gain.setTargetAtTime(0,t,.06);
- setTimeout(()=>{try{s_.n.stop();s_.lfo.stop()}catch(e){}},500)}
+ const w=Math.min(1,wet/.6),mv=Math.min(1,speed/8);
+ if(scr.real){
+  if(speed<.25)return;
+  const now_=performance.now(),gap=(240-170*mv)*(.75+Math.random()*.5);
+  if(now_-lastGrain>gap){lastGrain=now_;grain(mv,w)}
+  return}
+ const t=AC.currentTime;scr.dg.gain.cancelScheduledValues(t);scr.dg.gain.setTargetAtTime(.03+.15*mv,t,.03);
+ scr.bp.frequency.setTargetAtTime(w>.1?700:1500,t,.05);
+ clearTimeout(scrT);scrT=setTimeout(()=>{if(scr&&!scr.real)scr.dg.gain.setTargetAtTime(0,AC.currentTime,.05)},90)}
+function scrapeOff(){if(!scr)return;const s_=scr;scr=null;if(s_.real)return;
+ s_.dg.gain.setTargetAtTime(0,AC.currentTime,.06);setTimeout(()=>{try{s_.n.stop()}catch(e){}},500)}
 // scrape everything off the palette
 function sClear(){if(!ok())return;const t=AC.currentTime;for(let i=0;i<4;i++)hiss(t+i*.11,.12,{f0:1400-i*180,f1:500,q:1.4,vol:.26,at:.015});tone(180,t+.44,.12,{vol:.1,to:90})}
 // brush bristles dragging across linen
