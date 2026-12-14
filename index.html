@@ -38,99 +38,114 @@ const FIREBASE_CONFIG = {
 <body>
 
 <style>
-.top{max-width:720px;margin:0 auto;padding:22px 20px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-h1{font:900 30px/1.05 "Noto Serif TC",serif;margin:0;letter-spacing:.08em}
-.top p{margin:4px 0 0;color:var(--mut);font-size:13px;letter-spacing:.04em}
-.stats{display:flex;gap:22px;font-size:12px;color:var(--mut)}
-.stats b{display:block;font:600 20px/1.2 "Noto Serif TC",serif;color:var(--ink)}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1240px;margin:0 auto}
+.top{flex:none;padding:10px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+h1{font:900 22px/1.1 "Noto Serif TC",serif;margin:0;letter-spacing:.1em}
+.stats{display:flex;gap:18px;font-size:11px;color:var(--mut)}
+.stats div{display:flex;align-items:baseline;gap:5px}
+.stats b{font:600 17px/1 "Noto Serif TC",serif;color:var(--ink)}
+body.pk .top{display:none}
+.vs{flex:none;border-bottom:1px solid var(--line)}
+.vs>div{padding:6px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.vs .p{display:flex;align-items:center;gap:8px;min-width:0}
+.vs .p.op{justify-content:flex-end;text-align:right}
+.vs .p b{display:block;font:600 13px "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs .p span{font:900 24px/1 "Noto Serif TC",serif}
+.vs .p small{display:block;font-size:10px;color:var(--mut);white-space:nowrap}
+.vs .t{text-align:center;font:900 24px/1 "Noto Serif TC",serif;min-width:64px}
+.vs .t small{display:block;font:400 10px "Noto Sans TC";color:var(--mut);margin-top:2px;white-space:nowrap}
+.vs .t.low{color:#c0283a}
+
+.stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
+ grid-template-areas:"easel" "tubes" "pal" "ctrl" "res";gap:8px;padding:10px 16px calc(8px + env(safe-area-inset-bottom))}
+.easel{grid-area:easel;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.6fr);gap:14px;height:clamp(92px,18dvh,220px)}
+.chip{display:flex;flex-direction:column;gap:4px;min-height:0}
+.box{position:relative;flex:1;min-height:0;height:100%;display:flex;align-items:center;justify-content:center}
+.chip canvas{display:block;background:#fbfbfa;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.06)}
+.art{min-height:0;display:flex}
+.art canvas{display:block;box-shadow:2px 3px 0 #d9d3ca,0 2px 4px rgba(0,0,0,.08),0 10px 24px rgba(0,0,0,.1)}
+.cap{font-size:11px;color:var(--mut);letter-spacing:.06em;text-align:center;flex:none}
+.cap b{font:600 13px/1.3 "Noto Serif TC",serif;color:var(--ink);letter-spacing:.1em}
+
+.tubes{grid-area:tubes;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 2px}
+.tube{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+.tube svg{height:clamp(30px,5.8dvh,62px);width:auto;display:block;transform-origin:50% 20%;transition:transform .15s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.14))}
+.tube.sq svg{transform:scale(1.07,.9)}
+.tube span{font:600 11px/1.2 "Noto Serif TC",serif;letter-spacing:.04em;white-space:nowrap}
+.tube small{display:none}
+.tube em{position:absolute;top:-4px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;font:500 10px/18px sans-serif;font-style:normal;padding:0 4px;text-align:center}
+.tube em:empty{display:none}
+.tube:disabled{opacity:.35}
+
+.pal{grid-area:pal;position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+#pal{display:block;touch-action:none;filter:drop-shadow(0 2px 2px rgba(60,35,10,.18)) drop-shadow(0 12px 18px rgba(60,35,10,.16))}
+.hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 22%;color:rgba(70,40,15,.72);font:600 13px/1.7 "Noto Serif TC",serif;pointer-events:none;letter-spacing:.06em}
+
+.ctrl{grid-area:ctrl;display:grid;gap:8px;width:100%;max-width:560px;justify-self:center}
+.meter{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--mut);letter-spacing:.06em}
+.meter div{flex:1;height:2px;background:var(--line);position:relative}
+.meter i{position:absolute;left:0;top:-1px;height:4px;width:0;background:var(--ink);transition:width .25s}
+.meter b{min-width:3em;text-align:right;color:var(--ink);font:600 13px "Noto Serif TC",serif}
+.acts{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px}
+.acts button{min-height:44px;border-radius:2px;border:1px solid var(--ink);background:#fff;font-weight:500;letter-spacing:.06em;font-size:14px}
+#go{background:var(--ink);color:#fff;font:600 15px "Noto Serif TC",serif;letter-spacing:.12em}
+.acts button:disabled{opacity:.28;cursor:default}
+.res{grid-area:res;min-height:38px;display:flex;align-items:center;gap:10px;width:100%;max-width:560px;justify-self:center;overflow:hidden}
+.res .pair{display:flex;flex:none}
+.res .pair i{width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.2)}
+.res .pair i+i{margin-left:-7px}
+.res .pct{font:900 22px/1 "Noto Serif TC",serif;flex:none}
+.res p{margin:0;color:var(--mut);font-size:12.5px;line-height:1.4}
+
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+ .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"easel tubes" "easel pal" "res ctrl";gap:14px 36px;padding:18px 28px 18px}
+ .easel{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(80px,15vh,150px) minmax(0,1fr);gap:16px}
+ .chip{flex-direction:row;align-items:flex-end;gap:14px}
+ .chip .box{flex:none;aspect-ratio:1;height:100%}
+ .chip .cap{text-align:left}
+ .tubes{grid-template-columns:repeat(12,minmax(0,1fr))}
+ .tube svg{height:clamp(44px,8vh,76px)}
+ .tube small{display:block;font:400 9px/1 "Noto Sans TC",sans-serif;color:var(--mut);margin-top:2px}
+ .ctrl{max-width:none}
+ .res{max-width:none}
+ .hint{font-size:15px}
+ h1{font-size:26px}
+}
 </style>
-<div class="top">
-  <div><h1>油畫調色</h1><p>擠顏料、拌開、下筆</p></div>
+<div class="app">
+<header class="top">
+  <h1>油畫調色</h1>
   <div class="stats">
     <div>筆<b id="rnd">1／5</b></div>
     <div>總分<b id="tot">0</b></div>
     <div id="bestBox">最高<b id="best">—</b></div>
   </div>
-</div>
-
-<style>
-.vs{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
-.vs>div{max-width:720px;margin:0 auto;padding:10px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
-.vs .p{display:flex;align-items:baseline;gap:8px;min-width:0}
-.vs .p.op{justify-content:flex-end;text-align:right}
-.vs .p b{font:600 14px "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vs .p span{font:900 26px/1 "Noto Serif TC",serif}
-.vs .p small{display:block;font-size:11px;color:var(--mut)}
-.vs .t{text-align:center;font:900 28px/1 "Noto Serif TC",serif;min-width:64px}
-.vs .t small{display:block;font:400 11px "Noto Sans TC";color:var(--mut);margin-top:2px}
-.vs .t.low{color:#c0283a}
-.vs button{border:0;background:none;color:var(--mut);font-size:12px;padding:4px 0;text-decoration:underline}
-</style>
+</header>
 <div class="vs" id="vs" hidden><div>
   <div class="p"><span id="vsMeS">0</span><div><b id="vsMeN">你</b><small>你</small></div></div>
-  <div class="t" id="timerBox"><span id="timer">90</span><small>秒</small></div>
+  <div class="t" id="timerBox"><span id="timer">90</span><small id="timerSub">秒</small></div>
   <div class="p op"><div><b id="vsOpN">對手</b><small id="vsOpSt">調色中</small></div><span id="vsOpS">0</span></div>
 </div></div>
-
-<style>
-main{max-width:720px;margin:0 auto;padding:22px 20px 48px}
-.easel{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.5fr);gap:22px;align-items:end}
-.chip{display:flex;flex-direction:column;gap:8px}
-.chip canvas{width:100%;aspect-ratio:1;display:block;background:#fbfbfa;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.06)}
-.cap{font-size:12px;color:var(--mut);letter-spacing:.06em}
-.cap b{display:block;font:600 14px/1.4 "Noto Serif TC",serif;color:var(--ink);letter-spacing:.1em}
-.art canvas{width:100%;aspect-ratio:5/4;display:block;box-shadow:2px 3px 0 #d9d3ca,0 2px 4px rgba(0,0,0,.08),0 14px 30px rgba(0,0,0,.1)}
-</style>
-<main>
-<section class="easel">
-  <div class="chip"><canvas id="chip"></canvas><div class="cap"><b>參考色</b>調出這個顏色</div></div>
-  <div class="art"><canvas id="art"></canvas><div class="cap" style="margin-top:10px">畫布 · 亞麻</div></div>
-</section>
-
-<style>
-.tubes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 4px;margin:38px auto 4px;max-width:560px}
-.tube{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
-.tube svg{width:100%;max-width:46px;height:auto;display:block;transform-origin:50% 20%;transition:transform .15s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 3px 4px rgba(0,0,0,.14))}
-.tube.sq svg{transform:scale(1.07,.9)}
-.tube span{font:600 12px/1.2 "Noto Serif TC",serif;letter-spacing:.06em}
-.tube small{display:block;font:400 10px/1 "Noto Sans TC",sans-serif;color:var(--mut);letter-spacing:.08em;margin-top:3px}
-.tube em{position:absolute;top:-6px;right:calc(50% - 26px);min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font:500 11px/20px sans-serif;font-style:normal;padding:0 5px;text-align:center}
-.tube em:empty{display:none}
-.tube:disabled{opacity:.35}
-</style>
-<div class="tubes" id="tubes"></div>
-
-<style>
-.pal{position:relative;max-width:560px;margin:10px auto 0}
-#pal{display:block;width:100%;aspect-ratio:4/3;touch-action:none;filter:drop-shadow(0 2px 2px rgba(60,35,10,.18)) drop-shadow(0 14px 22px rgba(60,35,10,.16))}
-.hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24%;color:rgba(70,40,15,.7);font:600 15px/1.7 "Noto Serif TC",serif;pointer-events:none;letter-spacing:.06em}
-.meter{max-width:560px;margin:18px auto 0;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mut);letter-spacing:.06em}
-.meter div{flex:1;height:2px;background:var(--line);position:relative}
-.meter i{position:absolute;left:0;top:-1px;height:4px;width:0;background:var(--ink);transition:width .25s}
-.meter b{min-width:3em;text-align:right;color:var(--ink);font:600 14px "Noto Serif TC",serif}
-</style>
-<div class="pal"><canvas id="pal" aria-label="調色盤，用手指拖曳推開、攪拌顏料"></canvas><div class="hint" id="hint">點上方顏料管擠出顏料<br>再用手指在調色盤上推開、拌勻</div></div>
-<div class="meter">均勻度<div><i id="mfill"></i></div><b id="mval">—</b></div>
-
-<style>
-.acts{max-width:560px;margin:20px auto 0;display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
-.acts button{min-height:50px;border-radius:2px;border:1px solid var(--ink);background:#fff;font-weight:500;letter-spacing:.08em}
-#go{background:var(--ink);color:#fff;font:600 16px "Noto Serif TC",serif;letter-spacing:.12em}
-.acts button:disabled{opacity:.28;cursor:default}
-.res{max-width:560px;margin:22px auto 0;min-height:60px;display:flex;align-items:center;gap:16px;border-top:1px solid var(--line);padding-top:16px}
-.res .pair{display:flex;flex:none}
-.res .pair i{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.2)}
-.res .pair i+i{margin-left:-8px}
-.res .pct{font:900 30px/1 "Noto Serif TC",serif}
-.res p{margin:0;color:var(--mut);font-size:14px}
-</style>
-<div class="acts">
-  <button id="clear">刮掉重來</button>
-  <button id="stir">幫我拌勻</button>
-  <button id="go">畫上畫布</button>
-</div>
-<div class="res" id="res"></div>
+<main class="stage">
+  <section class="easel">
+    <div class="chip"><div class="box" id="chipBox"><canvas id="chip"></canvas></div><div class="cap"><b>參考色</b><br>調出這個顏色</div></div>
+    <div class="art"><div class="box" id="artBox"><canvas id="art"></canvas></div></div>
+  </section>
+  <div class="tubes" id="tubes"></div>
+  <div class="pal" id="palBox"><canvas id="pal" aria-label="調色盤，用手指拖曳推開、攪拌顏料"></canvas><div class="hint" id="hint">點顏料管擠出顏料<br>再用手指在調色盤上推開、拌勻</div></div>
+  <div class="ctrl">
+    <div class="meter">均勻度<div><i id="mfill"></i></div><b id="mval">—</b></div>
+    <div class="acts">
+      <button id="clear">刮掉重來</button>
+      <button id="stir">幫我拌勻</button>
+      <button id="go">畫上畫布</button>
+    </div>
+  </div>
+  <div class="res" id="res"></div>
 </main>
+</div>
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(255,255,255,.94);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
@@ -138,7 +153,7 @@ main{max-width:720px;margin:0 auto;padding:22px 20px 48px}
 @keyframes fade{from{opacity:0}}
 .card{max-width:420px;width:100%;text-align:center}
 .card h2{font:900 28px/1.1 "Noto Serif TC",serif;margin:0 0 6px;letter-spacing:.08em}
-.card img{display:block;width:100%;margin:20px 0;box-shadow:2px 3px 0 #d9d3ca,0 14px 30px rgba(0,0,0,.12)}
+.card img{display:block;width:100%;max-height:34dvh;object-fit:contain;margin:16px 0;box-shadow:2px 3px 0 #d9d3ca,0 14px 30px rgba(0,0,0,.12)}
 .big{font:900 52px/1 "Noto Serif TC",serif}
 .hist{display:flex;justify-content:center;gap:12px;margin:4px 0 24px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
 .hist i{display:flex;width:38px;height:38px;border-radius:50%;overflow:hidden;margin:0 auto 3px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
@@ -175,7 +190,7 @@ main{max-width:720px;margin:0 auto;padding:22px 20px 48px}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:18px 0 8px}
 .duo b{font:600 14px "Noto Serif TC",serif;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .duo .big{font-size:40px;margin:4px 0 10px}
-.duo img{margin:0;min-height:60px;background:#f1ebe0}
+.duo img{margin:0;min-height:60px;max-height:24dvh;object-fit:contain;background:#f1ebe0}
 .duo .win .big{color:#c0283a}
 .hist .tri i{width:42px;height:42px}
 .pk-wide{max-width:520px}
@@ -300,6 +315,13 @@ class Surf{
  mean(){let T=0,a=0,b=0,c=0;for(let i=0;i<this.t.length;i++){const v=this.t[i];if(v>.01){T+=v;a+=v*this.l0[i];b+=v*this.l1[i];c+=v*this.l2[i]}}
   return T?{T,l:[a/T,b/T,c/T]}:null}
 }
+
+
+/* ---------- fit canvases into their boxes (no page scroll) ---------- */
+function fitBox(box,cv,ar){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;let W=w,H=w/ar;if(H>h){H=h;W=h*ar}
+ cv.style.width=Math.floor(W)+'px';cv.style.height=Math.floor(H)+'px'}
+function layout(){fitBox($('palBox'),$('pal'),4/3);fitBox($('artBox'),$('art'),5/4);fitBox($('chipBox'),$('chip'),1)}
+const roLay=new ResizeObserver(layout);['palBox','artBox','chipBox'].forEach(k=>roLay.observe($(k)));layout();
 
 /* ---------- palette ---------- */
 const GW=360,GH=270;
@@ -463,14 +485,14 @@ function ui(){
  $('clear').disabled=!n||done||busy;$('stir').disabled=!n||done||busy||unif>.97;
  if(mode==='pk'){$('go').disabled=busy||done||!n;$('go').textContent=busy?'下筆中…':done?'等待對手…':'畫上畫布'}
  else{$('go').disabled=busy||(!n&&!done);$('go').textContent=done?(round<R?'下一筆':'看作品'):'畫上畫布'}
- $('rnd').textContent=`${round}／${R}`;$('tot').textContent=total;$('best').textContent=getBest()||'—';
+ $('rnd').textContent=`${round}／${R}`;$('timerSub').textContent=`第 ${round}／${R} 筆 · 秒`;$('tot').textContent=total;$('best').textContent=getBest()||'—';
 }
-const tip='<p>拌得越勻，畫出來的筆觸越乾淨，分數也越高。</p>';
+const tip='<p>拌得越勻，筆觸越乾淨、分數越高。</p>';
 function begin(){pal.clear();cnt=P.map(()=>0);done=false;submitted=false;unif=0;target=targets[round-1];targetLab=lab(target);paintChip(target);qPal();
- $('res').innerHTML=mode==='pk'?'<p>兩人拿到同一個參考色。時間到會自動用調色盤上的顏料下筆。</p>':tip;ui()}
+ $('res').innerHTML=mode==='pk'?'<p>同一個參考色，時間到會自動下筆。</p>':tip;ui()}
 function newGame(seed){round=1;total=0;hist=[];targets=genAll(seed);art.clear();qArt();
  ['ov','pkov','lobby'].forEach(k=>$(k).classList.remove('on'));begin()}
-function startSolo(){mode='solo';$('vs').hidden=true;$('bestBox').hidden=false;newGame(Math.random()*1e9|0)}
+function startSolo(){mode='solo';document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;newGame(Math.random()*1e9|0)}
 
 /* ---------- submit a stroke ---------- */
 function submit(){
@@ -483,12 +505,12 @@ function submit(){
 function result(s,mc){
  total+=s;hist.push({t:target,c:mc,s});done=true;
  if(mode==='pk'){
-  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${mc?rgb(mc):'#eee'}"></i></div><div class="pct">${s}</div><p>${mc?'已下筆':'時間到，調色盤是空的'}<br>等待對手下筆…</p>`;
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${mc?rgb(mc):'#eee'}"></i></div><div class="pct">${s}</div><p>${mc?'已下筆':'時間到，調色盤是空的'}　等待對手下筆…</p>`;
   if(ref){ref.child(`players/${uid}/res/r${round}`).set({s,c:mc?mc.map(Math.round):null});
    if(round===R){let img='';try{img=ACV.toDataURL('image/jpeg',.72)}catch(e){}ref.child(`players/${uid}/img`).set(img)}}
  }else{
   const msg=s>=95?'幾乎一模一樣':s>=85?'非常接近':s>=70?'有點像了，再細調':s>=50?'方向對了一半':'差得有點多';
-  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${rgb(mc)}"></i></div><div class="pct">${s}</div><p>${msg}<br>左：參考色　右：你調的</p>`;
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${rgb(mc)}"></i></div><div class="pct">${s}</div><p>${msg}　左參考色、右你調的</p>`;
  }
  ui();
 }
@@ -529,7 +551,7 @@ function enter(c){
 }
 function leave(){
  if(ref){ref.off();ref.child(`players/${uid}/online`).set(false);ref=null}
- room=null;mode='solo';$('vs').hidden=true;$('bestBox').hidden=false;$('pkov').classList.remove('on');showLobby(false);
+ room=null;mode='solo';document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;$('pkov').classList.remove('on');showLobby(false);
 }
 function onRoom(D){
  if(!D||!ref)return;room=D;
@@ -539,7 +561,7 @@ function onRoom(D){
   if(opOn&&D.host===uid&&!D.starting){ref.update({starting:true});setTimeout(()=>ref&&ref.update({state:'playing',round:1,roundStart:TS()}),1600)}
   return}
  if(D.state==='playing'&&D.round&&(D.seed!==curSeed||D.round!==cur)){
-  mode='pk';$('vs').hidden=false;$('bestBox').hidden=true;
+  mode='pk';document.body.classList.add('pk');$('vs').hidden=false;$('bestBox').hidden=true;
   if(D.seed!==curSeed||D.round===1){curSeed=D.seed;shown={};cur=1;newGame(D.seed)}
   else{cur=D.round;round=D.round;begin()}
  }
@@ -551,7 +573,7 @@ function onRoom(D){
  if(D.state==='playing'&&mres&&ores&&done&&!shown[cur]){
   shown[cur]=true;const r=cur,ms=mres.s,os=ores.s;
   const sw=c=>arr(c)?rgb(arr(c)):'#eee';
-  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${sw(mres.c)}"></i><i style="background:${sw(ores.c)}"></i></div><div class="pct">${ms}<span style="font-size:18px;color:var(--mut)"> : ${os}</span></div><p>${ms>os?'這一筆你贏了':ms<os?'這一筆對手贏了':'這一筆平手'}<br>${r<R?'下一筆即將開始…':'正在完成作品…'}</p>`;
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${sw(mres.c)}"></i><i style="background:${sw(ores.c)}"></i></div><div class="pct">${ms}<span style="font-size:18px;color:var(--mut)"> : ${os}</span></div><p>${ms>os?'這一筆你贏了':ms<os?'這一筆對手贏了':'這一筆平手'}　${r<R?'下一筆即將開始…':'正在完成作品…'}</p>`;
   setTimeout(()=>{if(!ref||cur!==r)return;
    if(r<R)ref.child('round').transaction(v=>v===r?r+1:v,(e,ok)=>{if(ok)ref.update({roundStart:TS()})});
    else ref.update({state:'done'})},3800);
