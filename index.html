@@ -151,7 +151,7 @@ body.pk .stats{display:none}
 </div></div>
 <main class="stage">
   <section class="easel">
-    <div class="chip"><div class="box" id="chipBox"><canvas id="chip"></canvas></div><div class="cap"><b>參考色</b><br>調出這個顏色</div></div>
+    <div class="chip"><div class="box" id="chipBox"><canvas id="chip"></canvas></div><div class="cap"><b id="tName">參考色</b><br>調出這個顏色</div></div>
     <div class="art"><div class="box" id="artBox"><canvas id="art"></canvas></div></div>
   </section>
   <div class="tubes" id="tubes"></div>
@@ -615,21 +615,20 @@ function brush(idx,cb){
 
 /* ---------- flow ---------- */
 const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const POOL=[["磚紅",[0,3,1,3,0,0,1]],["梅紫",[3,0,0,4,0,0,2]],["灰綠",[2,2,0,1,0,3,0]],["可可棕",[0,3,0,2,0,1,2]],["灰紫",[3,0,2,0,0,2,0]],["玫瑰紅",[0,0,1,3,0,0,0]],["胭脂",[0,0,4,3,0,0,1]],["灰藍",[2,0,1,0,0,2,0]],["焦糖",[0,4,1,1,0,1,0]],["栗子",[0,3,2,2,0,0,3]],["草莓紅",[0,1,3,3,0,0,0]],["藏青",[0,0,0,0,3,0,2]],["炭灰",[0,2,1,0,4,0,1]],["鋼青",[2,0,1,0,0,4,1]],["橘色",[0,3,1,0,0,0,0]],["橄欖綠",[0,4,0,0,0,1,2]],["苔綠",[0,4,0,0,3,0,0]],["鼠灰",[5,0,0,0,0,0,2]],["牛仔藍",[2,0,0,1,0,4,1]],["茄紫",[0,0,2,3,2,0,2]],["卡其",[4,1,0,0,0,0,1]],["葡萄紫",[0,0,1,3,2,0,0]],["杏色",[6,2,0,1,0,0,0]],["橘紅",[0,1,1,0,0,0,0]],["土黃",[1,4,0,1,0,1,0]],["天青",[6,0,0,0,1,2,0]],["抹茶綠",[2,3,0,0,1,1,0]],["奶茶",[6,2,0,1,1,0,0]],["霧藍",[6,0,1,0,0,2,0]],["豆沙紅",[3,2,0,2,1,0,0]],["朱紅",[0,2,3,1,0,0,0]],["駝色",[3,2,1,0,1,0,0]],["酒紅",[0,0,4,1,0,0,2]],["石板藍",[3,0,1,0,4,0,0]],["靛藍",[0,0,0,2,4,0,1]],["鮭魚粉",[3,1,0,1,0,0,0]],["薰衣草紫",[6,0,0,1,1,0,0]],["鵝黃",[2,1,0,0,0,0,0]],["嬰兒藍",[6,0,0,0,1,0,0]],["櫻花粉",[6,0,1,0,0,0,0]],["青綠",[0,1,0,0,0,3,0]],["珊瑚粉",[3,1,1,1,0,0,0]],["草綠",[0,4,0,0,0,3,0]],["薄荷綠",[5,1,0,0,0,2,0]],["孔雀綠",[0,1,0,0,0,4,1]],["藕粉",[6,1,0,1,1,0,0]],["湖水藍",[5,0,0,0,0,4,0]],["奶油黃",[6,1,0,0,0,0,0]],["丁香紫",[6,0,1,1,0,1,0]],["淺灰",[6,0,0,0,0,0,1]],["海軍藍",[0,0,0,1,2,0,1]],["嫩綠",[1,2,0,0,0,1,0]],["墨綠",[0,1,0,0,0,1,2]],["寶藍",[0,0,0,0,4,1,0]],["森林綠",[0,3,0,0,0,4,2]],["松石綠",[2,1,0,0,0,4,0]],["檸檬黃",[2,3,0,0,0,0,0]],["紫羅蘭",[2,0,0,3,2,0,0]],["芥末黃",[2,4,0,0,0,0,1]]];
+// 59 named target colours; every recipe uses only the 7 tubes, so each one can be mixed exactly.
+// Rounds 1–2 draw two-paint recipes, round 3 up to three, rounds 4–5 three or four. Colours in one game are kept far apart.
+let names=[];
 function genAll(seed){
- const rnd=mul(seed),used=[],out=[];
+ const rnd=mul(seed),out=[],nm=[],picked=[];
+ const kOf=r=>r.filter(x=>x).length;
  for(let r=1;r<=R;r++){
-  const maxK=r<=2?2:r<=4?3:4,vivid=rnd()<.8;let best=null;
-  for(let tr=0;tr<300;tr++){
-   const k=2+Math.floor(rnd()*(maxK-1)),idx=[];
-   while(idx.length<k){const j=Math.floor(rnd()*P.length);if(!idx.includes(j))idx.push(j)}
-   const a=P.map(()=>0);idx.forEach(j=>a[j]=(P[j].k==='PW6'||P[j].k==='PBk9')?1:1+Math.floor(rnd()*3));
-   const c=mixCounts(a),L=lab(c),C=Math.hypot(L[1],L[2]),h=Math.atan2(L[2],L[1])*57.3;
-   if(L[0]<20||L[0]>93)continue;best=best||c;
-   if(vivid?C<38:(C<12||C>38))continue;
-   if(used.some(u=>{const d=Math.abs(u-h)%360;return Math.min(d,360-d)<40})&&tr<250)continue;
-   best=c;used.push(h);break}
-  out.push(best.map(Math.round))}
- return out}
+  const cands=POOL.filter(([n,rec])=>{const k=kOf(rec);return(r<=2?k===2:r===3?k<=3&&k>=2:k>=3)&&!picked.includes(n)});
+  let cand=null;
+  for(let tr=0;tr<60;tr++){const c=cands[Math.floor(rnd()*cands.length)];const L=lab(mixCounts(c[1]));
+   if(tr<50&&out.some(o=>{const q=lab(o);return Math.hypot(q[0]-L[0],q[1]-L[1],q[2]-L[2])<28}))continue;cand=c;break}
+  cand=cand||cands[0];picked.push(cand[0]);nm.push(cand[0]);out.push(mixCounts(cand[1]).map(Math.round))}
+ names=nm;return out}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let mode='solo',targets=[],submitted=false;
 function ui(){
@@ -643,7 +642,7 @@ function ui(){
  $('rnd').textContent=`${round}／${R}`;$('timerSub').textContent=`第 ${round}／${R} 筆 · 秒`;$('tot').textContent=total;$('best').textContent=getBest()||'—';
 }
 const tip='<p>拌得越勻，筆觸越乾淨、分數越高。</p>';
-function begin(){if(round>1||mode==='pk')sNext();pal.clear();cnt=P.map(()=>0);done=false;submitted=false;unif=0;target=targets[round-1];targetLab=lab(target);paintChip(target);qPal();
+function begin(){if(round>1||mode==='pk')sNext();pal.clear();cnt=P.map(()=>0);done=false;submitted=false;unif=0;target=targets[round-1];targetLab=lab(target);paintChip(target);$('tName').textContent=names[round-1]||'參考色';qPal();
  $('res').innerHTML=mode==='pk'?'<p>同一個參考色，時間到會自動下筆。</p>':tip;ui()}
 function newGame(seed){round=1;total=0;hist=[];targets=genAll(seed);art.clear();qArt();
  ['ov','pkov','lobby'].forEach(k=>$(k).classList.remove('on'));begin()}
@@ -794,7 +793,7 @@ function finish(){
  $('ovT').textContent=nb?'新紀錄':'完成';$('ovS').textContent=total;
  let url='';try{url=ACV.toDataURL('image/png')}catch(e){}
  $('ovImg').src=url;$('dl').href=url||'#';
- $('hist').innerHTML=hist.map(h=>`<div><i><b style="background:${rgb(h.t)}"></b><b style="background:${rgb(h.c)}"></b></i>${h.s}</div>`).join('');
+ $('hist').innerHTML=hist.map((h,k)=>`<div><i><b style="background:${rgb(h.t)}"></b><b style="background:${rgb(h.c)}"></b></i>${esc(names[k]||'')} ${h.s}</div>`).join('');
  $('ov').classList.add('on');ui();
 }
 $('again').onclick=()=>{sClick();startSolo()};
