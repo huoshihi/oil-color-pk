@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>油畫調色 PK</title>
+<meta name="claude:search" content="一個像在畫油畫的調色遊戲：從十二支顏料管擠出有厚度的油畫顏料到木頭調色盤上，用手指當刮刀推開、拌勻，再用畫筆畫到亞麻畫布上，看跟參考色有多接近。顏料有光澤與筆毛紋理。每局五筆，完成一幅抽象畫並計分。可以建立房間和朋友雙人連線對戰，比誰調得準。白色藝廊般的簡潔畫面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1c1b1a;--mut:#8a8580;--line:#e8e5e1}
+*{box-sizing:border-box;min-width:0}
+html,body{background:#fff}
+body{margin:0;color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.serif{font-family:"Noto Serif TC",serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+/* ===== 連線對戰設定 =====
+   1. 到 https://console.firebase.google.com 建立專案，開啟 Realtime Database
+   2. 專案設定 → 你的應用程式 → 網頁應用程式，複製 firebaseConfig
+   3. 把整段 { ... } 貼到下面，取代 null（一定要含 databaseURL） */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCrd9YUYpVLz64mKbP10AWPv32bUcV4qH4",
+  authDomain: "oil-color-pk.firebaseapp.com",
+  databaseURL: "https://oil-color-pk-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "oil-color-pk",
+  storageBucket: "oil-color-pk.firebasestorage.app",
+  messagingSenderId: "789639809180",
+  appId: "1:789639809180:web:50a6d69412fbf76c79c559"
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<style>
+.top{max-width:720px;margin:0 auto;padding:22px 20px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+h1{font:900 30px/1.05 "Noto Serif TC",serif;margin:0;letter-spacing:.08em}
+.top p{margin:4px 0 0;color:var(--mut);font-size:13px;letter-spacing:.04em}
+.stats{display:flex;gap:22px;font-size:12px;color:var(--mut)}
+.stats b{display:block;font:600 20px/1.2 "Noto Serif TC",serif;color:var(--ink)}
+</style>
+<div class="top">
+  <div><h1>油畫調色</h1><p>擠顏料、拌開、下筆</p></div>
+  <div class="stats">
+    <div>筆<b id="rnd">1／5</b></div>
+    <div>總分<b id="tot">0</b></div>
+    <div id="bestBox">最高<b id="best">—</b></div>
+  </div>
+</div>
+
+<style>
+.vs{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.vs>div{max-width:720px;margin:0 auto;padding:10px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.vs .p{display:flex;align-items:baseline;gap:8px;min-width:0}
+.vs .p.op{justify-content:flex-end;text-align:right}
+.vs .p b{font:600 14px "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs .p span{font:900 26px/1 "Noto Serif TC",serif}
+.vs .p small{display:block;font-size:11px;color:var(--mut)}
+.vs .t{text-align:center;font:900 28px/1 "Noto Serif TC",serif;min-width:64px}
+.vs .t small{display:block;font:400 11px "Noto Sans TC";color:var(--mut);margin-top:2px}
+.vs .t.low{color:#c0283a}
+.vs button{border:0;background:none;color:var(--mut);font-size:12px;padding:4px 0;text-decoration:underline}
+</style>
+<div class="vs" id="vs" hidden><div>
+  <div class="p"><span id="vsMeS">0</span><div><b id="vsMeN">你</b><small>你</small></div></div>
+  <div class="t" id="timerBox"><span id="timer">90</span><small>秒</small></div>
+  <div class="p op"><div><b id="vsOpN">對手</b><small id="vsOpSt">調色中</small></div><span id="vsOpS">0</span></div>
+</div></div>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:22px 20px 48px}
+.easel{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.5fr);gap:22px;align-items:end}
+.chip{display:flex;flex-direction:column;gap:8px}
+.chip canvas{width:100%;aspect-ratio:1;display:block;background:#fbfbfa;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.06)}
+.cap{font-size:12px;color:var(--mut);letter-spacing:.06em}
+.cap b{display:block;font:600 14px/1.4 "Noto Serif TC",serif;color:var(--ink);letter-spacing:.1em}
+.art canvas{width:100%;aspect-ratio:5/4;display:block;box-shadow:2px 3px 0 #d9d3ca,0 2px 4px rgba(0,0,0,.08),0 14px 30px rgba(0,0,0,.1)}
+</style>
+<main>
+<section class="easel">
+  <div class="chip"><canvas id="chip"></canvas><div class="cap"><b>參考色</b>調出這個顏色</div></div>
+  <div class="art"><canvas id="art"></canvas><div class="cap" style="margin-top:10px">畫布 · 亞麻</div></div>
+</section>
+
+<style>
+.tubes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 4px;margin:38px auto 4px;max-width:560px}
+.tube{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.tube svg{width:100%;max-width:46px;height:auto;display:block;transform-origin:50% 20%;transition:transform .15s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 3px 4px rgba(0,0,0,.14))}
+.tube.sq svg{transform:scale(1.07,.9)}
+.tube span{font:600 12px/1.2 "Noto Serif TC",serif;letter-spacing:.06em}
+.tube small{display:block;font:400 10px/1 "Noto Sans TC",sans-serif;color:var(--mut);letter-spacing:.08em;margin-top:3px}
+.tube em{position:absolute;top:-6px;right:calc(50% - 26px);min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font:500 11px/20px sans-serif;font-style:normal;padding:0 5px;text-align:center}
+.tube em:empty{display:none}
+.tube:disabled{opacity:.35}
+</style>
+<div class="tubes" id="tubes"></div>
+
+<style>
+.pal{position:relative;max-width:560px;margin:10px auto 0}
+#pal{display:block;width:100%;aspect-ratio:4/3;touch-action:none;filter:drop-shadow(0 2px 2px rgba(60,35,10,.18)) drop-shadow(0 14px 22px rgba(60,35,10,.16))}
+.hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24%;color:rgba(70,40,15,.7);font:600 15px/1.7 "Noto Serif TC",serif;pointer-events:none;letter-spacing:.06em}
+.meter{max-width:560px;margin:18px auto 0;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mut);letter-spacing:.06em}
+.meter div{flex:1;height:2px;background:var(--line);position:relative}
+.meter i{position:absolute;left:0;top:-1px;height:4px;width:0;background:var(--ink);transition:width .25s}
+.meter b{min-width:3em;text-align:right;color:var(--ink);font:600 14px "Noto Serif TC",serif}
+</style>
+<div class="pal"><canvas id="pal" aria-label="調色盤，用手指拖曳推開、攪拌顏料"></canvas><div class="hint" id="hint">點上方顏料管擠出顏料<br>再用手指在調色盤上推開、拌勻</div></div>
+<div class="meter">均勻度<div><i id="mfill"></i></div><b id="mval">—</b></div>
+
+<style>
+.acts{max-width:560px;margin:20px auto 0;display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
+.acts button{min-height:50px;border-radius:2px;border:1px solid var(--ink);background:#fff;font-weight:500;letter-spacing:.08em}
+#go{background:var(--ink);color:#fff;font:600 16px "Noto Serif TC",serif;letter-spacing:.12em}
+.acts button:disabled{opacity:.28;cursor:default}
+.res{max-width:560px;margin:22px auto 0;min-height:60px;display:flex;align-items:center;gap:16px;border-top:1px solid var(--line);padding-top:16px}
+.res .pair{display:flex;flex:none}
+.res .pair i{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.2)}
+.res .pair i+i{margin-left:-8px}
+.res .pct{font:900 30px/1 "Noto Serif TC",serif}
+.res p{margin:0;color:var(--mut);font-size:14px}
+</style>
+<div class="acts">
+  <button id="clear">刮掉重來</button>
+  <button id="stir">幫我拌勻</button>
+  <button id="go">畫上畫布</button>
+</div>
+<div class="res" id="res"></div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(255,255,255,.94);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.ov.on{display:flex;animation:fade .4s}
+@keyframes fade{from{opacity:0}}
+.card{max-width:420px;width:100%;text-align:center}
+.card h2{font:900 28px/1.1 "Noto Serif TC",serif;margin:0 0 6px;letter-spacing:.08em}
+.card img{display:block;width:100%;margin:20px 0;box-shadow:2px 3px 0 #d9d3ca,0 14px 30px rgba(0,0,0,.12)}
+.big{font:900 52px/1 "Noto Serif TC",serif}
+.hist{display:flex;justify-content:center;gap:12px;margin:4px 0 24px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.hist i{display:flex;width:38px;height:38px;border-radius:50%;overflow:hidden;margin:0 auto 3px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.hist i b{flex:1}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns a,.btns button{min-height:50px;border-radius:2px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-weight:500;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btns button{background:var(--ink);color:#fff}
+</style>
+<div class="ov" id="ov"><div class="card">
+  <h2 id="ovT">完成</h2>
+  <div class="cap">五筆總分 · 滿分 500</div>
+  <div class="big" id="ovS"></div>
+  <img id="ovImg" alt="你畫的作品">
+  <div class="hist" id="hist"></div>
+  <div class="btns"><a id="dl" download="我的油畫.png" href="#">存成圖片</a><button id="again">再畫一幅</button></div>
+</div></div>
+
+<style>
+.lob{max-width:380px}
+.lob label{display:block;text-align:left;font-size:12px;color:var(--mut);letter-spacing:.06em;margin:26px 0 18px}
+.lob input{display:block;width:100%;margin-top:6px;font:16px "Noto Sans TC",sans-serif;padding:12px 14px;border:1px solid #cfcac4;border-radius:2px;background:#fff;color:var(--ink)}
+.lob input:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.lob .b{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:2px;background:#fff;font-weight:500;letter-spacing:.1em;margin-top:10px}
+.lob .pri{background:var(--ink);color:#fff;font:600 17px "Noto Serif TC",serif;letter-spacing:.14em}
+.lob .b:disabled{opacity:.3}
+.join{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;margin-top:10px}
+.join input{margin:0;text-align:center;letter-spacing:.3em;font-size:18px}
+.join .b{margin:0}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:20px 0 6px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.code{font:900 64px/1 "Noto Serif TC",serif;letter-spacing:.16em;margin:10px 0 12px}
+.err{color:#c0283a;font-size:14px;min-height:22px;margin:14px 0 0}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:18px 0 8px}
+.duo b{font:600 14px "Noto Serif TC",serif;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo .big{font-size:40px;margin:4px 0 10px}
+.duo img{margin:0;min-height:60px;background:#f1ebe0}
+.duo .win .big{color:#c0283a}
+.hist .tri i{width:42px;height:42px}
+.pk-wide{max-width:520px}
+.btns .out{background:#fff;color:var(--ink)}
+</style>
+<div class="ov on" id="lobby"><div class="card lob">
+  <h2>油畫調色</h2>
+  <div class="cap">雙人對戰 · 同一個參考色，比誰調得準</div>
+  <label>你的暱稱<input id="nick" maxlength="10" placeholder="例如：小畫家" autocomplete="nickname"></label>
+  <div id="lobMain">
+    <button class="b pri" id="create">建立房間</button>
+    <div class="join"><input id="code" inputmode="numeric" maxlength="4" placeholder="房號" aria-label="房號"><button class="b" id="join">加入</button></div>
+    <p class="note" id="cfgNote" hidden>連線對戰還沒設定 Firebase，請照檔案開頭的說明貼上設定。</p>
+    <div class="or">或</div>
+    <button class="b" id="solo">單人練習</button>
+  </div>
+  <div id="lobWait" hidden>
+    <div class="cap">房號</div>
+    <div class="code" id="codeBig"></div>
+    <p id="waitMsg" class="note">把房號告訴朋友，等對方加入…</p>
+    <button class="b" id="leave1">離開房間</button>
+  </div>
+  <p class="err" id="lobErr" role="alert"></p>
+</div></div>
+
+<div class="ov" id="pkov"><div class="card pk-wide">
+  <h2 id="pkT"></h2>
+  <div class="cap">五筆總分 · 滿分 500</div>
+  <div class="duo">
+    <div id="pkMe"><b id="pkMeN"></b><div class="big" id="pkMeS"></div><img id="pkMeImg" alt="你的作品"></div>
+    <div id="pkOp"><b id="pkOpN"></b><div class="big" id="pkOpS"></div><img id="pkOpImg" alt="對手的作品"></div>
+  </div>
+  <div class="cap" style="margin-bottom:8px">每一筆：參考色／你／對手</div>
+  <div class="hist" id="pkHist"></div>
+  <div class="btns"><button class="out" id="pkLeave">離開房間</button><button id="pkAgain">再來一局</button></div>
+  <p class="err" id="pkErr"></p>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P=[
+ {n:'鈦白',k:'PW6',c:[249,248,243]},
+ {n:'檸檬黃',k:'PY3',c:[246,232,60]},
+ {n:'鎘黃',k:'PY35',c:[248,196,28]},
+ {n:'黃赭',k:'PY43',c:[200,148,62]},
+ {n:'鎘橙',k:'PO20',c:[240,112,28]},
+ {n:'鎘紅',k:'PR108',c:[205,36,44]},
+ {n:'洋紅',k:'PV19',c:[192,28,112]},
+ {n:'群青',k:'PB29',c:[30,58,168]},
+ {n:'天藍',k:'PB35',c:[40,132,202]},
+ {n:'酞菁綠',k:'PG7',c:[14,112,88]},
+ {n:'熟褐',k:'PBr7',c:[102,62,40]},
+ {n:'象牙黑',k:'PBk9',c:[30,28,30]}
+];
+P.forEach(p=>p.l=p.c.map(Math.log));
+const R=5,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,DPR=Math.min(2,devicePixelRatio||1);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ---------- noise ---------- */
+const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295};
+const noise=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+const fbm=(x,y)=>noise(x,y)*.55+noise(x*2.1,y*2.1)*.3+noise(x*4.3,y*4.3)*.15;
+
+/* ---------- colour science ---------- */
+const lab=c=>{const l=c.map(v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92});
+ const x=(l[0]*.4124+l[1]*.3576+l[2]*.1805)/.95047,y=l[0]*.2126+l[1]*.7152+l[2]*.0722,z=(l[0]*.0193+l[1]*.1192+l[2]*.9505)/1.08883;
+ const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;return[116*f(y)-16,500*(f(x)-f(y)),200*(f(y)-f(z))]};
+const simL=(p,q)=>Math.max(0,100-1.6*Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]));
+const rgb=c=>`rgb(${c.map(Math.round).join(',')})`;
+const mixCounts=a=>{const n=a.reduce((s,x)=>s+x,0);return[0,1,2].map(k=>Math.exp(a.reduce((s,x,i)=>s+x*P[i].l[k],0)/n))};
+
+/* ---------- paint surface: thickness + colour (log space) + lit render ---------- */
+const LX=-.45,LY=-.6,LZ=.66,HX=-.247,HY=-.33,HZ=.912;
+class Surf{
+ constructor(w,h,o={}){Object.assign(this,{w,h,S:o.S||8,bg:o.bg||null,mask:o.mask||null});const n=w*h;
+  this.t=new Float32Array(n);this.l0=new Float32Array(n);this.l1=new Float32Array(n);this.l2=new Float32Array(n);
+  this.base=o.base||new Float32Array(n);this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;
+  this.cx=this.cv.getContext('2d');this.img=this.cx.createImageData(w,h)}
+ clear(){this.t.fill(0)}
+ add(i,a,l){const t=this.t[i],n=t+a;if(n<=0)return;this.l0[i]=(t*this.l0[i]+a*l[0])/n;this.l1[i]=(t*this.l1[i]+a*l[1])/n;this.l2[i]=(t*this.l2[i]+a*l[2])/n;this.t[i]=n}
+ splat(x,y,a,l){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi;
+  for(const[dx,dy,w]of[[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){const X=xi+dx,Y=yi+dy;
+   if(X<0||Y<0||X>=this.w||Y>=this.h)continue;const i=Y*this.w+X;if(this.mask&&!this.mask[i])continue;this.add(i,a*w,l)}}
+ render(){
+  const{w,h,t,base,S,bg}=this,d=this.img.data;
+  for(let y=0;y<h;y++){const y0=y?y-1:0,y1=y<h-1?y+1:y;
+   for(let x=0;x<w;x++){const i=y*w+x,T=t[i],x0=x?x-1:0,x1=x<w-1?x+1:x;
+    const gx=(base[y*w+x1]+t[y*w+x1]-base[y*w+x0]-t[y*w+x0])*.5*S,gy=(base[y1*w+x]+t[y1*w+x]-base[y0*w+x]-t[y0*w+x])*.5*S;
+    const nz=1/Math.sqrt(gx*gx+gy*gy+1),nx=-gx*nz,ny=-gy*nz;
+    const sh=.36+.64*Math.max(0,nx*LX+ny*LY+nz*LZ)/LZ;
+    const a=clamp((T-.008)/.05,0,1);let r,g,b;
+    if(a>0){r=Math.exp(this.l0[i]);g=Math.exp(this.l1[i]);b=Math.exp(this.l2[i])}
+    const s=Math.max(0,nx*HX+ny*HY+nz*HZ),sp=s**70*190*a+s**12*14*a;
+    const j=i*4;
+    if(bg){const q=bg[i];d[j]=((q[0]*(1-a)+(r||0)*a)*sh+sp);d[j+1]=((q[1]*(1-a)+(g||0)*a)*sh+sp);d[j+2]=((q[2]*(1-a)+(b||0)*a)*sh+sp);d[j+3]=255}
+    else if(a>0){d[j]=r*sh+sp;d[j+1]=g*sh+sp;d[j+2]=b*sh+sp;d[j+3]=a*255}else d[j+3]=0;
+   }}
+  this.cx.putImageData(this.img,0,0);return this.cv}
+ /* palette knife: semi-Lagrangian push + streaks + local blending */
+ dab(px,py,dx,dy,Rr,st,ph,mixk){
+  const{w,h,t,l0,l1,l2,mask}=this,m=Math.ceil(st)+2;
+  const X0=Math.max(0,Math.floor(px-Rr)-m),X1=Math.min(w-1,Math.ceil(px+Rr)+m),Y0=Math.max(0,Math.floor(py-Rr)-m),Y1=Math.min(h-1,Math.ceil(py+Rr)+m);
+  const pw=X1-X0+1,ph_=Y1-Y0+1;if(pw<2||ph_<2)return;
+  const ct=new Float32Array(pw*ph_),c0=new Float32Array(pw*ph_),c1=new Float32Array(pw*ph_),c2=new Float32Array(pw*ph_);
+  let mt=0,m0=0,m1=0,m2=0;
+  for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const i=y*w+x,k=(y-Y0)*pw+x-X0,T=t[i];ct[k]=T;c0[k]=T*l0[i];c1[k]=T*l1[i];c2[k]=T*l2[i];
+   if((x-px)**2+(y-py)**2<Rr*Rr){mt+=T;m0+=T*l0[i];m1+=T*l1[i];m2+=T*l2[i]}}
+  if(mt<1e-3)return;m0/=mt;m1/=mt;m2/=mt;
+  const samp=(x,y,A)=>{x=clamp(x-X0,0,pw-1.001);y=clamp(y-Y0,0,ph_-1.001);const xi=x|0,yi=y|0,fx=x-xi,fy=y-yi,k=yi*pw+xi;
+   return A[k]*(1-fx)*(1-fy)+A[k+1]*fx*(1-fy)+A[k+pw]*(1-fx)*fy+A[k+pw+1]*fx*fy};
+  for(let y=Math.max(0,Math.floor(py-Rr));y<=Math.min(h-1,Math.ceil(py+Rr));y++)for(let x=Math.max(0,Math.floor(px-Rr));x<=Math.min(w-1,Math.ceil(px+Rr));x++){
+   const d2=((x-px)**2+(y-py)**2)/(Rr*Rr);const i=y*w+x;if(d2>=1||(mask&&!mask[i]))continue;
+   const wg=(1-d2),k=.82*wg,sx=x-dx*st,sy=y-dy*st,kk=(y-Y0)*pw+x-X0;
+   let nt=ct[kk]*(1-k)+samp(sx,sy,ct)*k;if(nt<1e-4){t[i]=0;continue}
+   let n0=(c0[kk]*(1-k)+samp(sx,sy,c0)*k)/nt,n1=(c1[kk]*(1-k)+samp(sx,sy,c1)*k)/nt,n2=(c2[kk]*(1-k)+samp(sx,sy,c2)*k)/nt;
+   const pp=(x-px)*-dy+(y-py)*dx;nt*=1+wg*((noise(pp*.42+ph*7,ph)-.5)*.07+(noise(pp*1.3+ph*3,ph*2)-.5)*.03);
+   const b=mixk*wg;n0+=(m0-n0)*b;n1+=(m1-n1)*b;n2+=(m2-n2)*b;
+   t[i]=Math.min(nt,1.8);l0[i]=n0;l1[i]=n1;l2[i]=n2}
+ }
+ mean(){let T=0,a=0,b=0,c=0;for(let i=0;i<this.t.length;i++){const v=this.t[i];if(v>.01){T+=v;a+=v*this.l0[i];b+=v*this.l1[i];c+=v*this.l2[i]}}
+  return T?{T,l:[a/T,b/T,c/T]}:null}
+}
+
+/* ---------- palette ---------- */
+const GW=360,GH=270;
+const inPal=(u,v,sh)=>{const ex=(u-.5)/.475,ey=(v-.5)/.455,e=ex*ex+ey*ey,hd=((u-.16)*4)**2+((v-.6)*3)**2;return e<sh&&hd>.09*(sh<1?2.3:1)};
+const pmask=new Uint8Array(GW*GH);for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)pmask[y*GW+x]=inPal(x/GW,y/GH,.84)?1:0;
+const pal=new Surf(GW,GH,{S:6.5,mask:pmask});
+const PC=$('pal'),pcx=PC.getContext('2d');let wood=null;
+
+function makeWood(W,H){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H),d=im.data;
+ for(let py=0;py<H;py++)for(let px=0;px<W;px++){
+  const u=px/W,v=py/H,ex=(u-.5)/.475,ey=(v-.5)/.455,e=Math.sqrt(ex*ex+ey*ey),hx=(u-.16)*4,hy=(v-.6)*3,hd=Math.sqrt(hx*hx+hy*hy);
+  const aO=clamp((1-e)*W*.475/1.4,0,1),aH=clamp((hd-.3)*W/4/1.4,0,1),A=aO*aH;const j=(py*W+px)*4;if(!A){d[j+3]=0;continue}
+  const tt=v*120+fbm(u*2.2,v*4)*9+fbm(u*.6+3,v*.8)*6;let ring=.5+.5*Math.sin(tt);ring=ring**6;
+  const fib=noise(px*.45,py*.035)*.6+noise(px*1.3,py*.08)*.4;
+  const k=ring*.22+fib*.3+fbm(u*6,v*10)*.14;
+  let r=224-50*k,g=184-62*k,b=134-66*k;
+  let sh=1;const rim=clamp((e-.93)/.07,0,1);if(rim>0)sh+=.32*rim*(-ex*.45-ey*.6)/(e||1);
+  const hr=clamp((.42-hd)/.12,0,1);if(hr>0)sh-=.3*hr*(-hx*.45-hy*.6)/(hd||1);
+  const gl=10*Math.exp(-(((u-.36)**2)*5+((v-.28)**2)*9));
+  d[j]=r*sh+gl;d[j+1]=g*sh+gl;d[j+2]=b*sh+gl;d[j+3]=A*255}
+ x.putImageData(im,0,0);return c}
+function fitPal(){const W=Math.round(PC.clientWidth*DPR),H=Math.round(W*.75);if(!W||W===PC.width)return;PC.width=W;PC.height=H;wood=makeWood(W,H);drawPal()}
+let palQ=false;
+function drawPal(){palQ=false;if(!wood)return;pcx.clearRect(0,0,PC.width,PC.height);pcx.drawImage(wood,0,0);
+ pcx.imageSmoothingEnabled=true;pcx.imageSmoothingQuality='high';pcx.drawImage(pal.render(),0,0,PC.width,PC.height)}
+const qPal=()=>{if(!palQ){palQ=true;requestAnimationFrame(drawPal)}};
+const roPal=new ResizeObserver(fitPal);roPal.observe(PC);
+
+/* ---------- canvas (linen) ---------- */
+const AW=360,AH=288;
+const abase=new Float32Array(AW*AH),abg=[];
+for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x,n=noise(x*.9,y*.9);
+ abase[i]=.035*(Math.sin(x*2.2+Math.sin(y*.13)*.6)*.5+.5)*(Math.sin(y*2.2)*.5+.5)+.02*(Math.sin(y*2.2+Math.sin(x*.11)*.6)*.5+.5)+.012*n;
+ const t=238+n*8;abg[i]=[t+3,t,t-8]}
+const art=new Surf(AW,AH,{S:4.2,base:abase,bg:abg});
+const ACV=$('art'),acx=ACV.getContext('2d');let artQ=false;
+function fitArt(){const W=Math.round(ACV.clientWidth*DPR);if(!W||W===ACV.width)return;ACV.width=W;ACV.height=Math.round(W*.8);drawArt()}
+function drawArt(){artQ=false;acx.imageSmoothingEnabled=true;acx.imageSmoothingQuality='high';acx.drawImage(art.render(),0,0,ACV.width,ACV.height)}
+const qArt=()=>{if(!artQ){artQ=true;requestAnimationFrame(drawArt)}};
+const roArt=new ResizeObserver(fitArt);roArt.observe(ACV);
+
+/* ---------- reference chip ---------- */
+const CW=150,cbg=[],cbase=new Float32Array(CW*CW);
+for(let i=0;i<CW*CW;i++){const n=noise(i%CW*.7,(i/CW|0)*.7);cbg.push([250-n*4,250-n*4,247-n*4]);cbase[i]=n*.01}
+const chip=new Surf(CW,CW,{S:5.5,bg:cbg,base:cbase});
+const CCV=$('chip'),ccx=CCV.getContext('2d');
+function fitChip(){const W=Math.round(CCV.clientWidth*DPR);if(!W)return;CCV.width=CCV.height=W;drawChip()}
+function drawChip(){ccx.imageSmoothingEnabled=true;ccx.imageSmoothingQuality='high';ccx.drawImage(chip.render(),0,0,CCV.width,CCV.height)}
+const roChip=new ResizeObserver(fitChip);roChip.observe(CCV);
+function paintChip(c){
+ chip.clear();const l=c.map(Math.log);
+ for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const dx=(x-48)/34,dy=(y-75)/40,d=dx*dx+dy*dy;if(d<1)chip.add(y*CW+x,1.3*(1-d)**.6*(.9+.2*fbm(x*.15,y*.15)),l)}
+ const ph=Math.random()*6;let px=40,py=75;for(let s=0;s<34;s++){const nx=40+s*2.6,ny=75+Math.sin(s*.12)*4;const dx=nx-px||1,dy=ny-py,L=Math.hypot(dx,dy)||1;chip.dab(nx,ny,dx/L,dy/L,46,L,ph,0);px=nx;py=ny}
+ drawChip();
+}
+
+/* ---------- state ---------- */
+let round=1,total=0,cnt=[],target,targetLab,hist=[],done=false,busy=false,unif=0;
+const getBest=()=>{try{return +localStorage.getItem('oilBest2')||0}catch(e){return 0}};
+const setBest=v=>{try{localStorage.setItem('oilBest2',v)}catch(e){}};
+const drops=()=>cnt.reduce((s,x)=>s+x,0);
+
+/* ---------- squeeze a dollop ---------- */
+function dollop(i){
+ const l=P[i].l,n=drops();let cx,cy,tries=0;
+ do{const a=Math.random()*6.283,r=Math.sqrt(Math.random())*GW*.17;cx=GW*.55+Math.cos(a)*r;cy=GH*.47+Math.sin(a)*r*.8}while(!inPal(cx/GW,cy/GH,.6)&&++tries<20);
+ const R0=GW*.058,ph=Math.random()*6.28,cells=[];let sum=0;
+ for(let y=Math.floor(cy-R0*1.4);y<=cy+R0*1.4;y++)for(let x=Math.floor(cx-R0*1.4);x<=cx+R0*1.4;x++){
+  if(x<0||y<0||x>=GW||y>=GH)continue;const dx=x-cx,dy=y-cy,an=Math.atan2(dy,dx);
+  const rr=R0*(.86+.22*noise(Math.cos(an)*1.6+ph,Math.sin(an)*1.6));const d=Math.sqrt(dx*dx+dy*dy)/rr;if(d>=1)continue;
+  let a=(1-d*d)**.7*(.92+.16*fbm(x*.12+ph,y*.12));
+  a+=.42*Math.exp(-((d-.52-.06*Math.sin(an*2+ph))**2)/.01)*(.5+.5*Math.sin(an+ph));
+  a+=.3*Math.exp(-(d*d)/.03);
+  cells.push([y*GW+x,a]);sum+=a}
+ const V=R0*R0*2.2;for(const[c,a]of cells)if(pmask[c])pal.add(c,a*V/sum,l);
+}
+function addPaint(i){
+ if(done||busy||drops()>=24)return;cnt[i]++;dollop(i);
+ const b=document.querySelectorAll('.tube')[i];b.classList.add('sq');setTimeout(()=>b.classList.remove('sq'),140);
+ qPal();measure();ui();pushDrops();
+}
+
+/* ---------- uniformity / score ---------- */
+function weighted(fn){let T=0,s=0;const{t,l0,l1,l2}=pal;
+ for(let y=1;y<GH;y+=3)for(let x=1;x<GW;x+=3){const i=y*GW+x,v=t[i];if(v<.06)continue;T+=v;s+=v*fn(lab([Math.exp(l0[i]),Math.exp(l1[i]),Math.exp(l2[i])]))}
+ return T?s/T:0}
+function measure(){const m=pal.mean();if(!m){unif=0;return}const ml=lab(m.l.map(Math.exp));const raw=weighted(q=>simL(q,ml));unif=clamp((raw-55)/45,0,1);}
+let mt=0;const measureSoon=()=>{const n=performance.now();if(n-mt>180){mt=n;measure();ui()}};
+
+/* ---------- knife input ---------- */
+let down=false,last=null,ph=0;
+const gpos=e=>{const r=PC.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*GW,y:(e.clientY-r.top)/r.height*GH}};
+function drag(p,mixk=.05){
+ const dx=p.x-last.x,dy=p.y-last.y,d=Math.hypot(dx,dy);if(d<.3)return;
+ const Rr=GW*.055,n=Math.ceil(d/(Rr*.18)),st=d/n;
+ for(let s=1;s<=n;s++)pal.dab(last.x+dx*s/n,last.y+dy*s/n,dx/d,dy/d,Rr,st,ph,mixk);
+ last=p;qPal();
+}
+PC.addEventListener('pointerdown',e=>{if(done||busy||!drops())return;down=true;PC.setPointerCapture(e.pointerId);last=gpos(e);ph=Math.random()*6.28});
+PC.addEventListener('pointermove',e=>{if(!down)return;drag(gpos(e));measureSoon()});
+const up=()=>{if(down){down=false;measure();ui()}};PC.addEventListener('pointerup',up);PC.addEventListener('pointercancel',up);
+
+function autoStir(){
+ if(done||busy||!drops())return;busy=true;ui();
+ let T=0,sx=0,sy=0;for(let i=0;i<pal.t.length;i++){const v=pal.t[i];if(v>.05){T+=v;sx+=v*(i%GW);sy+=v*(i/GW|0)}}
+ const cx=sx/T,cy=sy/T,N=110;let f=0;last={x:cx+GW*.2,y:cy};ph=Math.random()*6.28;
+ const step=()=>{
+  for(let k=0;k<(reduce?N:2);k++){f++;const a=f*.21,rr=GW*(.04+.17*Math.abs(Math.sin(f*.045)));drag({x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr*.82},.09)}
+  if(f%6===0){measure();ui()}
+  if(f<N)requestAnimationFrame(step);
+  else{const m=pal.mean();if(m){const{t,l0,l1,l2}=pal;for(let i=0;i<t.length;i++)if(t[i]>0){l0[i]+=(m.l[0]-l0[i])*.92;l1[i]+=(m.l[1]-l1[i])*.92;l2[i]+=(m.l[2]-l2[i])*.92}}
+   qPal();measure();busy=false;ui()}
+ };step();
+}
+
+/* ---------- brush onto canvas ---------- */
+function brush(idx,cb){
+ const pool=[];for(let i=0;i<pal.t.length;i++)if(pal.t[i]>.15)pool.push(i);if(!pool.length){cb&&cb();return}
+ const bh=AH/R,y0=bh*(idx+.5),th=bh*1.02,x0=AW*(.04+Math.random()*.03),x1=AW*(.93+Math.random()*.04);
+ const tilt=(Math.random()-.5)*bh*.45,wob=Math.random()*6.28,N=72;
+ const hairs=[...Array(N)].map((_,j)=>{const c=pool[Math.floor(Math.random()*pool.length)];
+  return{o:(j/(N-1)-.5)*th+(Math.random()-.5)*1.6,l:[pal.l0[c],pal.l1[c],pal.l2[c]],load:.7+Math.random()*.6,end:.82+Math.random()*.18,s:Math.random()*.04,seed:Math.random()*99}});
+ const K=Math.round((x1-x0)*1.4);let k=0;const per=reduce?K:Math.ceil(K/38);
+ const go=()=>{const k2=Math.min(K,k+per);
+  for(;k<k2;k++){const t=k/K;
+   for(const h of hairs){if(t<h.s||t>h.end)continue;
+    const env=Math.min(1,(t-h.s)/.07)*Math.min(1,(h.end-t)/.06);
+    const dry=t>.62&&noise(h.seed,t*10)<(t-.62)*1.5;if(dry)continue;
+    const spread=.82+.18*Math.sin(Math.PI*t);
+    const x=x0+(x1-x0)*t,y=y0+tilt*(t-.5)+Math.sin(t*3.6+wob)*bh*.07+h.o*spread;
+    const a=.34*h.load*env*(1.25-.6*t)*(t<.08?1.25:1)*(.75+.5*noise(h.seed*3,t*30));
+    art.splat(x,y-.5,a*.5,h.l);art.splat(x,y+.5,a*.5,h.l)}}
+  qArt();if(k<K)requestAnimationFrame(go);else cb&&cb()};go();
+}
+
+/* ---------- flow ---------- */
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function genAll(seed){
+ const rnd=mul(seed),used=[],out=[];
+ for(let r=1;r<=R;r++){
+  const maxK=r<=2?2:r<=4?3:4,vivid=rnd()<.8;let best=null;
+  for(let tr=0;tr<300;tr++){
+   const k=2+Math.floor(rnd()*(maxK-1)),idx=[];
+   while(idx.length<k){const j=Math.floor(rnd()*P.length);if(!idx.includes(j))idx.push(j)}
+   const a=P.map(()=>0);idx.forEach(j=>a[j]=(j===0||j===11)?1:1+Math.floor(rnd()*3));
+   const c=mixCounts(a),L=lab(c),C=Math.hypot(L[1],L[2]),h=Math.atan2(L[2],L[1])*57.3;
+   if(L[0]<20||L[0]>93)continue;best=best||c;
+   if(vivid?C<38:(C<12||C>38))continue;
+   if(used.some(u=>{const d=Math.abs(u-h)%360;return Math.min(d,360-d)<40})&&tr<250)continue;
+   best=c;used.push(h);break}
+  out.push(best.map(Math.round))}
+ return out}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mode='solo',targets=[],submitted=false;
+function ui(){
+ const n=drops();
+ document.querySelectorAll('.tube').forEach((t,i)=>{t.querySelector('em').textContent=cnt[i]||'';t.disabled=done||busy});
+ $('hint').style.display=n?'none':'flex';
+ const p=Math.round(unif*100);$('mfill').style.width=(n?p:0)+'%';$('mval').textContent=n?p+'%':'—';
+ $('clear').disabled=!n||done||busy;$('stir').disabled=!n||done||busy||unif>.97;
+ if(mode==='pk'){$('go').disabled=busy||done||!n;$('go').textContent=busy?'下筆中…':done?'等待對手…':'畫上畫布'}
+ else{$('go').disabled=busy||(!n&&!done);$('go').textContent=done?(round<R?'下一筆':'看作品'):'畫上畫布'}
+ $('rnd').textContent=`${round}／${R}`;$('tot').textContent=total;$('best').textContent=getBest()||'—';
+}
+const tip='<p>拌得越勻，畫出來的筆觸越乾淨，分數也越高。</p>';
+function begin(){pal.clear();cnt=P.map(()=>0);done=false;submitted=false;unif=0;target=targets[round-1];targetLab=lab(target);paintChip(target);qPal();
+ $('res').innerHTML=mode==='pk'?'<p>兩人拿到同一個參考色。時間到會自動用調色盤上的顏料下筆。</p>':tip;ui()}
+function newGame(seed){round=1;total=0;hist=[];targets=genAll(seed);art.clear();qArt();
+ ['ov','pkov','lobby'].forEach(k=>$(k).classList.remove('on'));begin()}
+function startSolo(){mode='solo';$('vs').hidden=true;$('bestBox').hidden=false;newGame(Math.random()*1e9|0)}
+
+/* ---------- submit a stroke ---------- */
+function submit(){
+ if(submitted||busy)return;submitted=true;
+ if(!drops()){result(0,null);return}
+ busy=true;ui();
+ const s=Math.round(weighted(q=>simL(q,targetLab))),mc=pal.mean().l.map(Math.exp);
+ brush(round-1,()=>{busy=false;result(s,mc)});
+}
+function result(s,mc){
+ total+=s;hist.push({t:target,c:mc,s});done=true;
+ if(mode==='pk'){
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${mc?rgb(mc):'#eee'}"></i></div><div class="pct">${s}</div><p>${mc?'已下筆':'時間到，調色盤是空的'}<br>等待對手下筆…</p>`;
+  if(ref){ref.child(`players/${uid}/res/r${round}`).set({s,c:mc?mc.map(Math.round):null});
+   if(round===R){let img='';try{img=ACV.toDataURL('image/jpeg',.72)}catch(e){}ref.child(`players/${uid}/img`).set(img)}}
+ }else{
+  const msg=s>=95?'幾乎一模一樣':s>=85?'非常接近':s>=70?'有點像了，再細調':s>=50?'方向對了一半':'差得有點多';
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${rgb(mc)}"></i></div><div class="pct">${s}</div><p>${msg}<br>左：參考色　右：你調的</p>`;
+ }
+ ui();
+}
+
+/* ---------- online PK (Firebase Realtime Database) ---------- */
+const ROUND_MS=90000;
+let fdb=null,off=0,ref=null,room=null,cur=0,curSeed=null,shown={},roundStart=0;
+const uid=(()=>{let u;try{u=sessionStorage.getItem('oilUid')}catch(e){}if(!u){u='u'+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('oilUid',u)}catch(e){}}return u})();
+try{if(FIREBASE_CONFIG&&FIREBASE_CONFIG.databaseURL&&window.firebase){firebase.initializeApp(FIREBASE_CONFIG);fdb=firebase.database();
+ fdb.ref('.info/serverTimeOffset').on('value',x=>off=x.val()||0)}}catch(e){fdb=null}
+const TS=()=>firebase.database.ServerValue.TIMESTAMP,now=()=>Date.now()+off;
+const arr=c=>c&&typeof c==='object'&&c[0]!=null?[+c[0],+c[1],+c[2]]:null;
+const sumRes=p=>Object.values((p&&p.res)||{}).reduce((a,r)=>a+((r&&r.s)||0),0);
+function pushDrops(){if(mode==='pk'&&ref)ref.child(`players/${uid}/drops`).set(drops())}
+const lobErr=t=>{$('lobErr').textContent=t||''};
+function getNick(){const n=$('nick').value.trim();if(!n){lobErr('先輸入暱稱');$('nick').focus();return null}try{localStorage.setItem('oilNick',n)}catch(e){}return n.slice(0,10)}
+function showLobby(wait){$('lobby').classList.add('on');$('lobMain').hidden=!!wait;$('lobWait').hidden=!wait;
+ $('create').disabled=$('join').disabled=!fdb;$('cfgNote').hidden=!!fdb;lobErr('')}
+async function createRoom(){
+ const name=getNick();if(!name)return;lobErr('建立中…');
+ try{let c,tries=0;do{c=String(1000+Math.floor(Math.random()*9000));tries++}while((await fdb.ref('rooms/'+c).get()).exists()&&tries<8);
+  await fdb.ref('rooms/'+c).set({host:uid,seed:Math.random()*1e9|0,state:'waiting',round:0,created:TS(),players:{[uid]:{name,online:true,drops:0}}});
+  enter(c)}catch(e){lobErr('連不上伺服器，請檢查 Firebase 設定或網路')}
+}
+async function joinRoom(){
+ const name=getNick();if(!name)return;const c=$('code').value.trim();if(!/^\d{4}$/.test(c)){lobErr('房號是 4 位數字');return}
+ lobErr('加入中…');
+ try{const snap=await fdb.ref('rooms/'+c).get();if(!snap.exists()){lobErr('找不到這個房間');return}
+  const D=snap.val(),ids=Object.keys(D.players||{}).filter(k=>k!==uid&&D.players[k].online!==false);
+  if(ids.length>=2){lobErr('這個房間已經滿了');return}
+  await fdb.ref(`rooms/${c}/players/${uid}`).update({name,online:true,drops:0});enter(c)}catch(e){lobErr('連不上伺服器，請檢查 Firebase 設定或網路')}
+}
+function enter(c){
+ ref=fdb.ref('rooms/'+c);cur=0;curSeed=null;shown={};
+ ref.child(`players/${uid}/online`).onDisconnect().set(false);
+ $('codeBig').textContent=c;$('waitMsg').textContent='把房號告訴朋友，等對方加入…';showLobby(true);
+ ref.on('value',x=>onRoom(x.val()));
+}
+function leave(){
+ if(ref){ref.off();ref.child(`players/${uid}/online`).set(false);ref=null}
+ room=null;mode='solo';$('vs').hidden=true;$('bestBox').hidden=false;$('pkov').classList.remove('on');showLobby(false);
+}
+function onRoom(D){
+ if(!D||!ref)return;room=D;
+ const ps=D.players||{},me=ps[uid]||{},oid=Object.keys(ps).find(k=>k!==uid),op=oid?ps[oid]:null,opOn=op&&op.online!==false;
+ if(D.state==='waiting'){
+  $('waitMsg').textContent=opOn?`${op.name||'對手'} 已加入，即將開始…`:'把房號告訴朋友，等對方加入…';
+  if(opOn&&D.host===uid&&!D.starting){ref.update({starting:true});setTimeout(()=>ref&&ref.update({state:'playing',round:1,roundStart:TS()}),1600)}
+  return}
+ if(D.state==='playing'&&D.round&&(D.seed!==curSeed||D.round!==cur)){
+  mode='pk';$('vs').hidden=false;$('bestBox').hidden=true;
+  if(D.seed!==curSeed||D.round===1){curSeed=D.seed;shown={};cur=1;newGame(D.seed)}
+  else{cur=D.round;round=D.round;begin()}
+ }
+ if(D.round===cur&&D.roundStart)roundStart=D.roundStart;
+ $('vsMeN').textContent=me.name||'你';$('vsMeS').textContent=sumRes(me);
+ $('vsOpN').textContent=op?op.name:'對手';$('vsOpS').textContent=sumRes(op);
+ const ores=op&&op.res&&op.res['r'+cur],mres=me.res&&me.res['r'+cur];
+ $('vsOpSt').textContent=!opOn?'已離線':ores?'已下筆':`調色中 · ${op.drops||0} 滴`;
+ if(D.state==='playing'&&mres&&ores&&done&&!shown[cur]){
+  shown[cur]=true;const r=cur,ms=mres.s,os=ores.s;
+  const sw=c=>arr(c)?rgb(arr(c)):'#eee';
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${sw(mres.c)}"></i><i style="background:${sw(ores.c)}"></i></div><div class="pct">${ms}<span style="font-size:18px;color:var(--mut)"> : ${os}</span></div><p>${ms>os?'這一筆你贏了':ms<os?'這一筆對手贏了':'這一筆平手'}<br>${r<R?'下一筆即將開始…':'正在完成作品…'}</p>`;
+  setTimeout(()=>{if(!ref||cur!==r)return;
+   if(r<R)ref.child('round').transaction(v=>v===r?r+1:v,(e,ok)=>{if(ok)ref.update({roundStart:TS()})});
+   else ref.update({state:'done'})},3800);
+ }
+ if(D.state==='done')showFinal(me,op);
+}
+function showFinal(me,op){
+ const a=sumRes(me),b=sumRes(op);
+ $('pkT').textContent=a>b?'你贏了！':a<b?'對手獲勝':'平手';
+ $('pkMeN').textContent=me.name||'你';$('pkMeS').textContent=a;$('pkOpN').textContent=op?op.name:'對手';$('pkOpS').textContent=b;
+ $('pkMe').className=a>b?'win':'';$('pkOp').className=b>a?'win':'';
+ let mi=me.img;if(!mi)try{mi=ACV.toDataURL('image/jpeg',.72)}catch(e){}
+ $('pkMeImg').src=mi||'';const oi=op&&op.img;if(oi&&/^data:image\/(jpeg|png);base64,/.test(oi))$('pkOpImg').src=oi;else $('pkOpImg').removeAttribute('src');
+ const sw=c=>arr(c)?rgb(arr(c)):'#eee';
+ $('pkHist').innerHTML=targets.map((t,k)=>{const m=me.res&&me.res['r'+(k+1)],o=op&&op.res&&op.res['r'+(k+1)];
+  return`<div class="tri"><i><b style="background:${rgb(t)}"></b><b style="background:${sw(m&&m.c)}"></b><b style="background:${sw(o&&o.c)}"></b></i>${m?m.s:0} : ${o?o.s:0}</div>`}).join('');
+ $('pkErr').textContent='';$('pkov').classList.add('on');
+}
+function rematch(){
+ if(!ref||!room)return;const ps=room.players||{},oid=Object.keys(ps).find(k=>k!==uid);
+ if(!oid||ps[oid].online===false){$('pkErr').textContent='對手已離開房間';return}
+ const u={seed:Math.random()*1e9|0,state:'playing',round:1,roundStart:TS()};
+ for(const k of [uid,oid]){u[`players/${k}/res`]=null;u[`players/${k}/img`]=null;u[`players/${k}/drops`]=0}
+ ref.update(u);
+}
+setInterval(()=>{
+ if(mode!=='pk'||!room||room.state!=='playing'||!roundStart)return;
+ const rem=Math.max(0,Math.ceil((ROUND_MS-(now()-roundStart))/1000));
+ $('timer').textContent=done?'—':rem;$('timerBox').classList.toggle('low',!done&&rem<=10);
+ if(rem<=0&&!submitted)submit();
+},250);
+
+const tubeSVG=(c,i)=>`<svg viewBox="0 0 60 150" aria-hidden="true"><defs>
+<linearGradient id="m${i}" x1="0" x2="1"><stop offset="0" stop-color="#9c9893"/><stop offset=".3" stop-color="#f4f2ef"/><stop offset=".55" stop-color="#d8d5d0"/><stop offset="1" stop-color="#8d8984"/></linearGradient>
+<linearGradient id="s${i}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".3" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+<linearGradient id="k${i}" x1="0" x2="1"><stop offset="0" stop-color="#111"/><stop offset=".35" stop-color="#4a4a4a"/><stop offset="1" stop-color="#0c0c0c"/></linearGradient></defs>
+<rect x="21" y="2" width="18" height="20" rx="2" fill="url(#k${i})"/>
+${[6,10,14,18].map(y=>`<rect x="21" y="${y}" width="18" height="1" fill="#000" opacity=".5"/>`).join('')}
+<path d="M24 22h12l2 8H22z" fill="url(#m${i})"/>
+<path d="M22 30 C8 34 7 38 7 46 V128 L5 142 H55 L53 128 V46 C53 38 52 34 38 30Z" fill="url(#m${i})"/>
+<path d="M7 58 H53 V116 H7Z" fill="${c}"/>
+<path d="M7 58 H53 V62 H7Z M7 112 H53 V116 H7Z" fill="#fff" opacity=".55"/>
+<path d="M22 30 C8 34 7 38 7 46 V128 L5 142 H55 L53 128 V46 C53 38 52 34 38 30Z" fill="url(#s${i})"/>
+<path d="M5 136 H55 M5 139 H55" stroke="#7d7974" stroke-width=".8"/></svg>`;
+$('tubes').innerHTML=P.map((p,i)=>`<button class="tube" data-i="${i}" aria-label="擠一點${p.n}"><em></em>${tubeSVG(rgb(p.c),i)}<span>${p.n}<small>${p.k}</small></span></button>`).join('');
+$('tubes').addEventListener('click',e=>{const b=e.target.closest('.tube');if(b)addPaint(+b.dataset.i)});
+$('clear').onclick=()=>{pal.clear();cnt=P.map(()=>0);unif=0;qPal();ui();pushDrops()};
+$('stir').onclick=autoStir;
+$('go').onclick=()=>{
+ if(mode==='solo'&&done){if(round<R){round++;begin()}else finish();return}
+ if(!done)submit();
+};
+function finish(){
+ const b=getBest(),nb=total>b;if(nb)setBest(total);
+ $('ovT').textContent=nb?'新紀錄':'完成';$('ovS').textContent=total;
+ let url='';try{url=ACV.toDataURL('image/png')}catch(e){}
+ $('ovImg').src=url;$('dl').href=url||'#';
+ $('hist').innerHTML=hist.map(h=>`<div><i><b style="background:${rgb(h.t)}"></b><b style="background:${rgb(h.c)}"></b></i>${h.s}</div>`).join('');
+ $('ov').classList.add('on');ui();
+}
+$('again').onclick=startSolo;
+$('solo').onclick=startSolo;
+$('create').onclick=createRoom;
+$('join').onclick=joinRoom;
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+$('leave1').onclick=leave;
+$('pkLeave').onclick=leave;
+$('pkAgain').onclick=rematch;
+try{$('nick').value=localStorage.getItem('oilNick')||''}catch(e){}
+mode='solo';targets=genAll(Math.random()*1e9|0);round=1;total=0;hist=[];begin();
+showLobby(false);
+}
+</script>
+</body>
+</html>
