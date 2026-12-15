@@ -758,7 +758,7 @@ async function getNickChecked(){
  lobErr('');try{localStorage.setItem('oilNick',n)}catch(e){}return n}
 let netBusy=false;
 async function submitScore(score){
- if(!fdb||!myName)return null;const k=nameKey(myName);
+ if(!fdb||!myName||!(score>0))return null;const k=nameKey(myName);
  netUp();try{await tmo(fdb.ref('lb/'+k).transaction(c=>c?{name:myName,best:Math.max(c.best||0,score),games:(c.games||0)+1,at:c.best>=score?c.at:Date.now()}:{name:myName,best:score,games:1,at:Date.now()}),10000);
   const me=(await tmo(fdb.ref('lb/'+k).get())).val();const above=(await tmo(fdb.ref('lb').orderByChild('best').startAt(me.best+1).get()));
   let n=0;above.forEach(()=>{n++});return{best:me.best,rank:n+1,newBest:score>=me.best}}catch(e){return null}finally{netDown()}}
@@ -769,7 +769,7 @@ function openLB(){
  if(!fdb){$('lbMsg').textContent='連線中，請稍候…';fbReady.then(ok_=>{if(!$('lbov').classList.contains('on'))return;if(ok_)openLB();else $('lbMsg').textContent='目前連不上排行榜伺服器（可能是網路限制），請稍後再試。'});return}
  $('lbMsg').textContent='讀取中…';setTimeout(()=>{if($('lbMsg').textContent==='讀取中…'&&$('lbov').classList.contains('on'))$('lbMsg').textContent='目前同時在線的人太多，排行榜暫時讀不到，請稍後再試。'},8000);
  if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref('lb');
- lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number')arr.push(v)});
+ lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number'&&v.best>0)arr.push(v)});
   arr.sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
   const mine=nameKey(myName||$('nick').value||'');let rank=0,prev=null;
   $('lbList').innerHTML=arr.map((v,i)=>{if(v.best!==prev){rank=i+1;prev=v.best}
@@ -837,7 +837,7 @@ function onRoom(D){
  if(D.state==='done')showFinal(me,op);
 }
 function showFinal(me,op){
- const a=sumRes(me),b=sumRes(op);if(!finalSnd){finalSnd=true;sFanfare(a>=b);$('pkLbNote').textContent=myName?'送出分數到排行榜…':'';submitScore(a).then(x=>lbLine($('pkLbNote'),x,a))}
+ const a=sumRes(me),b=sumRes(op);if(!finalSnd){finalSnd=true;sFanfare(a>=b);$('pkLbNote').textContent=!(a>0)?'0 分不列入排行榜':myName?'送出分數到排行榜…':'';if(a>0)submitScore(a).then(x=>lbLine($('pkLbNote'),x,a))}
  $('pkT').textContent=a>b?'你贏了！':a<b?'對手獲勝':'平手';
  $('pkMeN').textContent=me.name||'你';$('pkMeS').textContent=a;$('pkOpN').textContent=op?op.name:'對手';$('pkOpS').textContent=b;
  $('pkMe').className=a>b?'win':'';$('pkOp').className=b>a?'win':'';
@@ -894,7 +894,8 @@ function finish(){
  $('ovImg').src=url;$('dl').href=url||'#';
  $('hist').innerHTML=hist.map((h,k)=>`<div><i><b style="background:${rgb(h.t)}"></b><b style="background:${rgb(h.c)}"></b></i>${esc(names[k]||'')} ${h.s}</div>`).join('');
  $('ov').classList.add('on');ui();
- const sc=total;if(fdb&&(netBusy||!myName)){$('lbNote').textContent='暱稱沒有登記成功（線上人數太多或暱稱已被使用），這局沒有登上排行榜'}
+ const sc=total;if(!(sc>0)){$('lbNote').textContent='0 分不列入排行榜'}
+ else if(fdb&&(netBusy||!myName)){$('lbNote').textContent='暱稱沒有登記成功（線上人數太多或暱稱已被使用），這局沒有登上排行榜'}
  else{$('lbNote').textContent=fdb?'送出分數到排行榜…':'';submitScore(sc).then(x=>{lbLine($('lbNote'),x,sc);if(!x&&fdb)$('lbNote').textContent='目前同時在線的人太多，這局沒有登上排行榜，請稍後再試'})}
 }
 $('again').onclick=()=>{sClick();startSolo()};
