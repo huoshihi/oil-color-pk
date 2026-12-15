@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>油畫調色 PK</title>
 <meta name="claude:search" content="一個像在畫油畫的調色遊戲：從十二支顏料管擠出有厚度的油畫顏料到木頭調色盤上，用手指當刮刀推開、拌勻，再用畫筆畫到亞麻畫布上，看跟參考色有多接近。顏料有光澤與筆毛紋理。每局五筆，完成一幅抽象畫並計分。可以建立房間和朋友雙人連線對戰，比誰調得準。白色藝廊般的簡潔畫面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,7 +37,8 @@ const FIREBASE_CONFIG = {
 
 <style>
 :root{--soft:#f6f4f1;--soft2:#efece7;--wood:#b98a55}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,.tube,.icon{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1240px;margin:0 auto}
 .top{flex:none;padding:12px 16px 10px;display:flex;align-items:center;gap:10px}
 .brand{display:flex;align-items:center;gap:9px;margin-right:auto}
@@ -898,7 +899,7 @@ function rematch(){
 setInterval(()=>{
  if(mode!=='pk'||!room||room.state!=='playing'||!roundStart)return;
  const rem=Math.max(0,Math.ceil((ROUND_MS-(now()-roundStart))/1000));
- $('timer').textContent=done?'—':rem;$('timerBox').classList.toggle('low',!done&&rem<=10);
+ $('timer').textContent=rem;$('timerBox').classList.toggle('low',rem<=10);
  if(!done&&rem<=10&&rem>0&&rem!==lastTick){lastTick=rem;sTick(rem<=3)}
  if(rem<=0&&!submitted)submit();
 },250);
@@ -920,7 +921,8 @@ ${ch.map((t,j)=>`<text x="22" y="${(ch.length===2?62:57)+j*11.5}" text-anchor="m
 <path d="M15.5 24C7 26 5 29 5 35v66l-2 12h38l-2-12V35c0-6-2-9-10.5-11z" fill="url(#s${i})"/>
 <path d="M3 113h38v9H3z" fill="url(#m${i})"/><path d="M3 115.5h38M3 118h38M3 120.5h38" stroke="#7c7873" stroke-width=".5"/></svg>`};
 $('tubes').innerHTML=P.map((p,i)=>`<button class="tube" data-i="${i}" aria-label="擠一點${p.n}"><em></em>${tubeSVG(p,i)}</button>`).join('');
-$('tubes').addEventListener('click',e=>{const b=e.target.closest('.tube');if(b)addPaint(+b.dataset.i)});
+$('tubes').addEventListener('pointerdown',e=>{const b=e.target.closest('.tube');if(b&&!b.disabled){e.preventDefault();addPaint(+b.dataset.i)}});
+$('tubes').addEventListener('click',e=>{const b=e.target.closest('.tube');if(b&&e.detail===0)addPaint(+b.dataset.i)});
 $('clear').onclick=()=>{sClear();pal.clear();cnt=P.map(()=>0);unif=0;qPal();ui();pushDrops()};
 $('stir').onclick=()=>{sClick();autoStir()};
 $('go').onclick=()=>{
@@ -938,6 +940,9 @@ function finish(){
  else if(fdb&&(netBusy||!myName)){$('lbNote').textContent='暱稱沒有登記成功（線上人數太多或暱稱已被使用），這局沒有登上排行榜'}
  else{$('lbNote').textContent=fdb?'送出分數到排行榜…':'';submitScore(sc).then(x=>{lbLine($('lbNote'),x,sc);if(!x&&fdb)$('lbNote').textContent='目前同時在線的人太多，這局沒有登上排行榜，請稍後再試'})}
 }
+/* keep the page from zooming: double taps on the tubes and pinches would otherwise zoom and make stirring pan the page */
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 $('again').onclick=()=>{sClick();startSolo()};
 function goHome(){sClick();knifeHide();scrapeOff();$('ov').classList.remove('on');if(mode==='pk'||ref){leave();return}showLobby(false)}
 $('home1').onclick=goHome;$('homeBtn').onclick=goHome;
