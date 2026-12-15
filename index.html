@@ -47,6 +47,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 h1{font:900 21px/1 "Noto Serif TC",serif;margin:0;letter-spacing:.12em;white-space:nowrap}
 .stats{display:flex;gap:6px;flex:none}
 @media (max-width:420px){.stats div{padding:5px 9px}.stats b{font-size:14px}#bestBox{display:none}.brand svg{width:26px;height:26px}h1{font-size:19px;letter-spacing:.08em}}
+@media (max-width:420px){.top{gap:6px}.icon{width:32px;height:32px}.icon svg{width:16px;height:16px}}
+@media (max-width:400px){h1{display:none}}
 .stats div{display:flex;align-items:baseline;gap:5px;background:var(--soft);border-radius:999px;padding:6px 11px;font-size:11px;color:var(--mut);white-space:nowrap}
 .stats b{font:600 15px/1 "Noto Serif TC",serif;color:var(--ink)}
 .icon{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;color:var(--ink)}
@@ -142,6 +144,7 @@ body.pk .stats{display:none}
     <div>總分<b id="tot">0</b></div>
     <div id="bestBox">最高<b id="best">—</b></div>
   </div>
+  <button class="icon" id="lbBtn" aria-label="排行榜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3M9 20h6M10 16h4v4h-4z"/></svg></button>
   <button class="icon" id="mute" aria-label="關閉音效"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 </header>
 <div class="vs" id="vs" hidden><div>
@@ -199,6 +202,7 @@ body.pk .stats{display:none}
   <div class="big" id="ovS"></div>
   <img id="ovImg" alt="你畫的作品">
   <div class="hist" id="hist"></div>
+  <p class="note lbn" id="lbNote"></p>
   <div class="btns"><a id="dl" download="我的油畫.png" href="#">存成圖片</a><button id="again">再畫一幅</button></div>
 </div></div>
 
@@ -230,13 +234,14 @@ body.pk .stats{display:none}
 <div class="ov on" id="lobby"><div class="card lob">
   <h2>油畫調色</h2>
   <div class="cap">雙人對戰 · 同一個參考色，比誰調得準</div>
-  <label>你的暱稱<input id="nick" maxlength="10" placeholder="例如：小畫家" autocomplete="nickname"></label>
+  <label>你的暱稱（會顯示在排行榜，不能跟別人重複）<input id="nick" maxlength="10" placeholder="例如：小畫家" autocomplete="nickname"></label>
   <div id="lobMain">
     <button class="b pri" id="create">建立房間</button>
     <div class="join"><input id="code" inputmode="numeric" maxlength="4" placeholder="房號" aria-label="房號"><button class="b" id="join">加入</button></div>
     <p class="note" id="cfgNote" hidden>連線對戰還沒設定 Firebase，請照檔案開頭的說明貼上設定。</p>
     <div class="or">或</div>
     <button class="b" id="solo">單人練習</button>
+    <button class="b ghost" id="lbBtn2">查看排行榜</button>
   </div>
   <div id="lobWait" hidden>
     <div class="cap">房號</div>
@@ -256,8 +261,31 @@ body.pk .stats{display:none}
   </div>
   <div class="cap" style="margin-bottom:8px">每一筆：參考色／你／對手</div>
   <div class="hist" id="pkHist"></div>
+  <p class="note lbn" id="pkLbNote"></p>
   <div class="btns"><button class="out" id="pkLeave">離開房間</button><button id="pkAgain">再來一局</button></div>
   <p class="err" id="pkErr"></p>
+</div></div>
+
+<style>
+.lob .ghost{border-color:transparent;background:var(--soft);margin-top:8px}
+.lbn{margin:-10px 0 16px;color:var(--ink);font-weight:500}
+.lbc{max-width:400px}
+#lbList{list-style:none;margin:16px 0 0;padding:0;max-height:min(56dvh,520px);overflow:auto;text-align:left;border-top:1px solid var(--line)}
+#lbList li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 10px;border-bottom:1px solid var(--line)}
+#lbList .r{font:900 16px "Noto Serif TC",serif;color:var(--mut);text-align:center}
+#lbList li:nth-child(1) .r{color:#c9971c}#lbList li:nth-child(2) .r{color:#8e9aa6}#lbList li:nth-child(3) .r{color:#b06d3c}
+#lbList .n{font:600 15px "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lbList b{font:900 18px "Noto Serif TC",serif}
+#lbList li.me{background:var(--soft);border-radius:10px}
+#lbList li.me .n::after{content:"（你）";font:400 12px "Noto Sans TC";color:var(--mut)}
+.btns.one{grid-template-columns:1fr}
+</style>
+<div class="ov" id="lbov"><div class="card lbc">
+  <h2>排行榜</h2>
+  <div class="cap">每個人的最高分 · 單人和雙人都算 · 滿分 500</div>
+  <ol id="lbList"></ol>
+  <p class="note" id="lbMsg"></p>
+  <div class="btns one"><button id="lbClose">關閉</button></div>
 </div></div>
 
 <script>
@@ -685,14 +713,50 @@ const lobErr=t=>{$('lobErr').textContent=t||''};
 function getNick(){const n=$('nick').value.trim();if(!n){lobErr('先輸入暱稱');$('nick').focus();return null}try{localStorage.setItem('oilNick',n)}catch(e){}return n.slice(0,10)}
 function showLobby(wait){$('lobby').classList.add('on');$('lobMain').hidden=!!wait;$('lobWait').hidden=!wait;
  $('create').disabled=$('join').disabled=!fdb;$('cfgNote').hidden=!!fdb;lobErr('')}
+
+/* ---------- nickname (unique) + leaderboard ---------- */
+const devId=(()=>{let d;try{d=localStorage.getItem('oilDev')}catch(e){}if(!d){d='d'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{localStorage.setItem('oilDev',d)}catch(e){}}return d})();
+const nameKey=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ').replace(/[.#$\[\]\/%]/g,c=>'%'+c.charCodeAt(0).toString(16));
+let myName=null;
+async function claimName(n){
+ if(!fdb)return true;
+ try{const res=await fdb.ref('names/'+nameKey(n)).transaction(cur=>{if(cur===null)return{name:n,owner:devId,at:Date.now()};return},undefined,false);
+  const v=res.snapshot.val();if(v&&v.owner===devId){myName=n;return true}return false}catch(e){return null}}
+async function getNickChecked(){
+ const raw=$('nick').value.trim().replace(/\s+/g,' ');if(!raw){lobErr('先輸入暱稱');$('nick').focus();return null}
+ const n=raw.slice(0,10);if(myName&&nameKey(myName)===nameKey(n)){lobErr('');return n}
+ lobErr('確認暱稱中…');const r_=await claimName(n);
+ if(r_===false){lobErr(`「${n}」已經有人用了，換一個暱稱吧`);$('nick').focus();$('nick').select();return null}
+ lobErr('');try{localStorage.setItem('oilNick',n)}catch(e){}return n}
+async function submitScore(score){
+ if(!fdb||!myName)return null;const k=nameKey(myName);
+ try{await fdb.ref('lb/'+k).transaction(c=>c?{name:myName,best:Math.max(c.best||0,score),games:(c.games||0)+1,at:c.best>=score?c.at:Date.now()}:{name:myName,best:score,games:1,at:Date.now()});
+  const me=(await fdb.ref('lb/'+k).get()).val();const above=(await fdb.ref('lb').orderByChild('best').startAt(me.best+1).get());
+  let n=0;above.forEach(()=>{n++});return{best:me.best,rank:n+1,newBest:score>=me.best}}catch(e){return null}}
+function lbLine(el,r_,score){el.textContent=r_?(r_.newBest&&score===r_.best?`這局 ${score} 分，刷新你的最高分！排行榜第 ${r_.rank} 名`:`這局 ${score} 分 · 你的最高分 ${r_.best}，排行榜第 ${r_.rank} 名`):''}
+let lbQ=null;
+function openLB(){
+ audio();sClick();$('lbov').classList.add('on');$('lbList').innerHTML='';
+ if(!fdb){$('lbMsg').textContent='排行榜需要連上網路才能看。';return}
+ $('lbMsg').textContent='讀取中…';
+ lbQ=fdb.ref('lb').orderByChild('best').limitToLast(100);
+ lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number')arr.push(v)});
+  arr.sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
+  const mine=nameKey(myName||$('nick').value||'');let rank=0,prev=null;
+  $('lbList').innerHTML=arr.map((v,i)=>{if(v.best!==prev){rank=i+1;prev=v.best}
+   return`<li class="${nameKey(v.name)===mine&&mine?'me':''}"><span class="r">${rank}</span><span class="n">${esc(v.name)}</span><b>${v.best|0}</b></li>`}).join('');
+  $('lbMsg').textContent=arr.length?'':'還沒有人上榜，快來搶第一名！'},()=>{$('lbMsg').textContent='讀取失敗，請稍後再試。'});
+}
+function closeLB(){sClick();$('lbov').classList.remove('on');if(lbQ){lbQ.off();lbQ=null}}
+
 async function createRoom(){
- const name=getNick();if(!name)return;lobErr('建立中…');
+ const name=await getNickChecked();if(!name)return;lobErr('建立中…');
  try{let c,tries=0;do{c=String(1000+Math.floor(Math.random()*9000));tries++}while((await fdb.ref('rooms/'+c).get()).exists()&&tries<8);
   await fdb.ref('rooms/'+c).set({host:uid,seed:Math.random()*1e9|0,state:'waiting',round:0,created:TS(),players:{[uid]:{name,online:true,drops:0}}});
   enter(c)}catch(e){lobErr('連不上伺服器，請檢查 Firebase 設定或網路')}
 }
 async function joinRoom(){
- const name=getNick();if(!name)return;const c=$('code').value.trim();if(!/^\d{4}$/.test(c)){lobErr('房號是 4 位數字');return}
+ const name=await getNickChecked();if(!name)return;const c=$('code').value.trim();if(!/^\d{4}$/.test(c)){lobErr('房號是 4 位數字');return}
  lobErr('加入中…');
  try{const snap=await fdb.ref('rooms/'+c).get();if(!snap.exists()){lobErr('找不到這個房間');return}
   const D=snap.val(),ids=Object.keys(D.players||{}).filter(k=>k!==uid&&D.players[k].online!==false);
@@ -738,7 +802,7 @@ function onRoom(D){
  if(D.state==='done')showFinal(me,op);
 }
 function showFinal(me,op){
- const a=sumRes(me),b=sumRes(op);if(!finalSnd){finalSnd=true;sFanfare(a>=b)}
+ const a=sumRes(me),b=sumRes(op);if(!finalSnd){finalSnd=true;sFanfare(a>=b);$('pkLbNote').textContent=myName?'送出分數到排行榜…':'';submitScore(a).then(x=>lbLine($('pkLbNote'),x,a))}
  $('pkT').textContent=a>b?'你贏了！':a<b?'對手獲勝':'平手';
  $('pkMeN').textContent=me.name||'你';$('pkMeS').textContent=a;$('pkOpN').textContent=op?op.name:'對手';$('pkOpS').textContent=b;
  $('pkMe').className=a>b?'win':'';$('pkOp').className=b>a?'win':'';
@@ -795,10 +859,12 @@ function finish(){
  $('ovImg').src=url;$('dl').href=url||'#';
  $('hist').innerHTML=hist.map((h,k)=>`<div><i><b style="background:${rgb(h.t)}"></b><b style="background:${rgb(h.c)}"></b></i>${esc(names[k]||'')} ${h.s}</div>`).join('');
  $('ov').classList.add('on');ui();
+ $('lbNote').textContent=myName&&fdb?'送出分數到排行榜…':'';const sc=total;submitScore(sc).then(x=>lbLine($('lbNote'),x,sc));
 }
 $('again').onclick=()=>{sClick();startSolo()};
+$('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbClose').onclick=closeLB;
 $('mute').onclick=()=>{setMute(!muted);if(!muted){audio();sClick()}};setMute(muted);
-$('solo').onclick=()=>{audio();sClick();startSolo()};
+$('solo').onclick=async()=>{audio();sClick();const n=await getNickChecked();if(n)startSolo()};
 $('create').onclick=()=>{audio();sClick();createRoom()};
 $('join').onclick=()=>{audio();sClick();joinRoom()};
 $('dl').addEventListener('click',sClick);
