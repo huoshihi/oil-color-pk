@@ -280,10 +280,13 @@ body.pk .stats{display:none}
 #lbList li.me{background:var(--soft);border-radius:10px}
 #lbList li.me .n::after{content:"（你）";font:400 12px "Noto Sans TC";color:var(--mut)}
 .btns.one{grid-template-columns:1fr}
+.lbbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--mut);min-height:30px}
+.lbbar button{border:0;background:var(--soft);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--ink)}
 </style>
 <div class="ov" id="lbov"><div class="card lbc">
   <h2>排行榜</h2>
   <div class="cap">每個人的最高分 · 單人和雙人都算 · 滿分 500</div>
+  <div class="lbbar"><span id="lbCount"></span><button id="lbMe" hidden>跳到我的名次</button></div>
   <ol id="lbList"></ol>
   <p class="note" id="lbMsg"></p>
   <div class="btns one"><button id="lbClose">關閉</button></div>
@@ -748,14 +751,16 @@ function openLB(){
  audio();sClick();$('lbov').classList.add('on');$('lbList').innerHTML='';
  if(!fdb){$('lbMsg').textContent='排行榜需要連上網路才能看。';return}
  $('lbMsg').textContent='讀取中…';setTimeout(()=>{if($('lbMsg').textContent==='讀取中…'&&$('lbov').classList.contains('on'))$('lbMsg').textContent='目前同時在線的人太多，排行榜暫時讀不到，請稍後再試。'},8000);
- if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref('lb').orderByChild('best').limitToLast(100);
+ if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref('lb');
  lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number')arr.push(v)});
   arr.sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
   const mine=nameKey(myName||$('nick').value||'');let rank=0,prev=null;
   $('lbList').innerHTML=arr.map((v,i)=>{if(v.best!==prev){rank=i+1;prev=v.best}
    return`<li class="${nameKey(v.name)===mine&&mine?'me':''}"><span class="r">${rank}</span><span class="n">${esc(v.name)}</span><b>${v.best|0}</b></li>`}).join('');
-  $('lbMsg').textContent=arr.length?'':'還沒有人上榜，快來搶第一名！'},()=>{$('lbMsg').textContent='讀取失敗，請稍後再試。'});
+  $('lbMsg').textContent=arr.length?'':'還沒有人上榜，快來搶第一名！';
+  $('lbCount').textContent=arr.length?`共 ${arr.length} 人`:'';const meEl=$('lbList').querySelector('li.me');$('lbMe').hidden=!meEl},()=>{$('lbMsg').textContent='讀取失敗，請稍後再試。'});
 }
+$('lbMe').onclick=()=>{const el=$('lbList').querySelector('li.me');if(el){sClick();el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}};
 function closeLB(){sClick();$('lbov').classList.remove('on');if(lbQ){lbQ.off();lbQ=null;netDown()}}
 
 async function createRoom(){
