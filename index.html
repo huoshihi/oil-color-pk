@@ -588,7 +588,15 @@ function spillFx(p,ux,uy,c,amt){
 function weighted(fn){let T=0,s=0;const{t,l0,l1,l2}=pal;
  for(let y=1;y<GH;y+=3)for(let x=1;x<GW;x+=3){const i=y*GW+x,v=t[i];if(v<.06)continue;T+=v;s+=v*fn(lab([Math.exp(l0[i]),Math.exp(l1[i]),Math.exp(l2[i])]))}
  return T?s/T:0}
-function measure(){const m=pal.mean();$('mixDot').style.background=m?rgb(m.l.map(Math.exp)):'';if(!m){unif=0;return}const ml=lab(m.l.map(Math.exp));const raw=weighted(q=>simL(q,ml));unif=clamp((raw-55)/45,0,1);}
+/* keep the palette's overall colour exactly equal to the paint that was squeezed out:
+   stirring only spreads and blends it, it never shifts the hue (and spilled paint doesn't skew the ratio) */
+const LMAX=Math.log(255);
+function fixMean(){const n=drops();if(!n)return;const m=pal.mean();if(!m)return;
+ const tl=[0,1,2].map(k=>cnt.reduce((s_,c,i)=>s_+c*P[i].l[k],0)/n),d=[0,1,2].map(k=>tl[k]-m.l[k]);
+ if(Math.abs(d[0])+Math.abs(d[1])+Math.abs(d[2])<1e-4)return;
+ const{t,l0,l1,l2}=pal;for(let i=0;i<t.length;i++)if(t[i]>0){l0[i]=Math.min(LMAX,l0[i]+d[0]);l1[i]=Math.min(LMAX,l1[i]+d[1]);l2[i]=Math.min(LMAX,l2[i]+d[2])}}
+let fixT=0;
+function measure(){fixMean();const m=pal.mean();$('mixDot').style.background=m?rgb(m.l.map(Math.exp)):'';if(!m){unif=0;return}const ml=lab(m.l.map(Math.exp));const raw=weighted(q=>simL(q,ml));unif=clamp((raw-55)/45,0,1);}
 let mt=0;const measureSoon=()=>{const n=performance.now();if(n-mt>180){mt=n;measure();ui()}};
 
 /* ---------- knife input ---------- */
@@ -602,7 +610,7 @@ function drag(p,mixk=.05,auto=false){
  knifeTo(p,dx,dy);{const gx=Math.min(GW-1,Math.max(0,p.x|0)),gy=Math.min(GH-1,Math.max(0,p.y|0));scrape(d*(auto?.6:1),pal.t[gy*GW+gx])}
  spillAcc=spillAcc*.92+sp;if(col)spillCol=col;
  if(!auto&&spillAcc>.45&&spillCol){spillFx(p,dx/d,dy/d,spillCol.map(Math.exp),spillAcc);spillAcc=0}
- last=p;qPal();
+ last=p;{const t_=performance.now();if(t_-fixT>120){fixT=t_;fixMean()}}qPal();
 }
 PC.addEventListener('pointerdown',e=>{if(done||busy||!drops())return;audio();scrapeOn();down=true;PC.setPointerCapture(e.pointerId);last=gpos(e);ph=Math.random()*6.28;knifeTo(last,1,-.4)});
 PC.addEventListener('pointermove',e=>{if(!down){if(e.pointerType==='mouse'&&!done&&!busy)knifeTo(gpos(e),0,0);return}drag(gpos(e));measureSoon()});
@@ -617,7 +625,7 @@ function autoStir(){
   for(let k=0;k<(reduce?N:2);k++){f++;const a=f*.21,rr=GW*(.04+.17*Math.abs(Math.sin(f*.045)));drag({x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr*.82},.09,true)}
   if(f%6===0){measure();ui()}
   if(f<N)requestAnimationFrame(step);
-  else{const m=pal.mean();if(m){const{t,l0,l1,l2}=pal;for(let i=0;i<t.length;i++)if(t[i]>0){l0[i]+=(m.l[0]-l0[i])*.92;l1[i]+=(m.l[1]-l1[i])*.92;l2[i]+=(m.l[2]-l2[i])*.92}}
+  else{fixMean();const m=pal.mean();if(m){const{t,l0,l1,l2}=pal;for(let i=0;i<t.length;i++)if(t[i]>0){l0[i]+=(m.l[0]-l0[i])*.92;l1[i]+=(m.l[1]-l1[i])*.92;l2[i]+=(m.l[2]-l2[i])*.92}}
    qPal();knifeHide();scrapeOff();measure();busy=false;ui()}
  };step();
 }
@@ -683,7 +691,7 @@ function submit(){
  if(submitted||busy)return;submitted=true;
  if(!drops()){result(0,null);return}
  busy=true;ui();
- const s=Math.round(weighted(q=>simL(q,targetLab))),mc=pal.mean().l.map(Math.exp);
+ fixMean();const s=Math.round(weighted(q=>simL(q,targetLab))),mc=pal.mean().l.map(Math.exp);
  brush(round-1,()=>{busy=false;result(s,mc)});
 }
 function result(s,mc){
