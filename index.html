@@ -6,7 +6,7 @@
 <title>油畫調色 PK</title>
 <meta name="claude:search" content="一個像在畫油畫的調色遊戲：從十二支顏料管擠出有厚度的油畫顏料到木頭調色盤上，用手指當刮刀推開、拌勻，再用畫筆畫到亞麻畫布上，看跟參考色有多接近。顏料有光澤與筆毛紋理。每局五筆，完成一幅抽象畫並計分。可以建立房間和朋友雙人連線對戰，比誰調得準。白色藝廊般的簡潔畫面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--ink:#1c1b1a;--mut:#8a8580;--line:#e8e5e1}
 *{box-sizing:border-box;min-width:0}
@@ -32,8 +32,6 @@ const FIREBASE_CONFIG = {
   appId: "1:789639809180:web:50a6d69412fbf76c79c559"
 };
 </script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-database-compat.js"></script>
 </head>
 <body>
 
@@ -707,8 +705,19 @@ const ROUND_MS=90000;
 let joinedSnd=false,finalSnd=false,lastTick=-1;
 let fdb=null,off=0,ref=null,room=null,cur=0,curSeed=null,shown={},roundStart=0;
 const uid=(()=>{let u;try{u=sessionStorage.getItem('oilUid')}catch(e){}if(!u){u='u'+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('oilUid',u)}catch(e){}}return u})();
-try{if(FIREBASE_CONFIG&&FIREBASE_CONFIG.databaseURL&&window.firebase){firebase.initializeApp(FIREBASE_CONFIG);fdb=firebase.database();
- fdb.goOffline()}}catch(e){fdb=null}
+/* the online parts load in the background, so the page and solo play never wait for them */
+let fbState='loading';
+const fbReady=new Promise(res=>{
+ if(!FIREBASE_CONFIG||!FIREBASE_CONFIG.databaseURL){fbState='off';return res(false)}
+ const load=u=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+ const fin=v=>{if(fbState!=='loading')return;fbState=v?'ok':'fail';res(v)};
+ setTimeout(()=>fin(false),12000);
+ const B='https://cdn.jsdelivr.net/npm/firebase@10.14.1/';
+ load(B+'firebase-app-compat.js').then(()=>load(B+'firebase-database-compat.js')).then(()=>{
+  try{firebase.initializeApp(FIREBASE_CONFIG);fdb=firebase.database();fdb.goOffline();fin(true)}catch(e){fdb=null;fin(false)}}).catch(()=>fin(false));
+});
+const NONET='目前連不上對戰伺服器（可能是網路限制或線上人數太多），可以先玩「單人練習」';
+async function needNet(){if(fdb)return true;lobErr('連線中，請稍候…');const ok_=await fbReady;if(!ok_){lobErr(NONET);return false}lobErr('');return true}
 /* connect only while something needs the server; free plan allows 100 at once */
 let netN=0,netT=0;
 function netUp(){if(!fdb)return;netN++;clearTimeout(netT);fdb.goOnline()}
@@ -722,15 +731,15 @@ function pushDrops(){if(mode==='pk'&&ref)ref.child(`players/${uid}/drops`).set(d
 const lobErr=t=>{$('lobErr').textContent=t||''};
 function getNick(){const n=$('nick').value.trim();if(!n){lobErr('先輸入暱稱');$('nick').focus();return null}try{localStorage.setItem('oilNick',n)}catch(e){}return n.slice(0,10)}
 function showLobby(wait){$('lobby').classList.add('on');$('lobMain').hidden=!!wait;$('lobWait').hidden=!wait;
- $('create').disabled=$('join').disabled=!fdb;$('cfgNote').hidden=!!fdb;lobErr('')}
+ $('cfgNote').hidden=true;lobErr('')}
 
 /* ---------- nickname (unique) + leaderboard ---------- */
 const devId=(()=>{let d;try{d=localStorage.getItem('oilDev')}catch(e){}if(!d){d='d'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{localStorage.setItem('oilDev',d)}catch(e){}}return d})();
 const nameKey=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ').replace(/[.#$\[\]\/%]/g,c=>'%'+c.charCodeAt(0).toString(16));
 let myName=null;
-async function claimName(n){
+async function claimName(n,ms=6000){
  if(!fdb)return true;
- netUp();try{const res=await tmo(fdb.ref('names/'+nameKey(n)).transaction(cur=>{if(cur===null)return{name:n,owner:devId,at:Date.now()};return},undefined,false));
+ netUp();try{const res=await tmo(fdb.ref('names/'+nameKey(n)).transaction(cur=>{if(cur===null)return{name:n,owner:devId,at:Date.now()};return},undefined,false),ms);
   const v=res.snapshot.val();if(v&&v.owner===devId){myName=n;return true}return false}catch(e){return null}finally{netDown()}}
 async function getNickChecked(){
  const raw=$('nick').value.trim().replace(/\s+/g,' ');if(!raw){lobErr('先輸入暱稱');$('nick').focus();return null}
@@ -749,7 +758,7 @@ function lbLine(el,r_,score){el.textContent=r_?(r_.newBest&&score===r_.best?`這
 let lbQ=null;
 function openLB(){
  audio();sClick();$('lbov').classList.add('on');$('lbList').innerHTML='';
- if(!fdb){$('lbMsg').textContent='排行榜需要連上網路才能看。';return}
+ if(!fdb){$('lbMsg').textContent='連線中，請稍候…';fbReady.then(ok_=>{if(!$('lbov').classList.contains('on'))return;if(ok_)openLB();else $('lbMsg').textContent='目前連不上排行榜伺服器（可能是網路限制），請稍後再試。'});return}
  $('lbMsg').textContent='讀取中…';setTimeout(()=>{if($('lbMsg').textContent==='讀取中…'&&$('lbov').classList.contains('on'))$('lbMsg').textContent='目前同時在線的人太多，排行榜暫時讀不到，請稍後再試。'},8000);
  if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref('lb');
  lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number')arr.push(v)});
@@ -764,18 +773,20 @@ $('lbMe').onclick=()=>{const el=$('lbList').querySelector('li.me');if(el){sClick
 function closeLB(){sClick();$('lbov').classList.remove('on');if(lbQ){lbQ.off();lbQ=null;netDown()}}
 
 async function createRoom(){
+ if(!await needNet())return;
  const name=await getNickChecked();if(!name)return;lobErr('建立中…');
  netUp();try{let c,tries=0;do{c=String(1000+Math.floor(Math.random()*9000));tries++}while((await tmo(fdb.ref('rooms/'+c).get())).exists()&&tries<8);
   await tmo(fdb.ref('rooms/'+c).set({host:uid,seed:Math.random()*1e9|0,state:'waiting',round:0,created:TS(),players:{[uid]:{name,online:true,drops:0}}}));
-  enter(c)}catch(e){lobErr('連不上伺服器，可能是同時在線的人太多，請稍後再試')}finally{netDown()}
+  enter(c)}catch(e){lobErr(NONET)}finally{netDown()}
 }
 async function joinRoom(){
+ if(!await needNet())return;
  const name=await getNickChecked();if(!name)return;const c=$('code').value.trim();if(!/^\d{4}$/.test(c)){lobErr('房號是 4 位數字');return}
  lobErr('加入中…');
  netUp();try{const snap=await tmo(fdb.ref('rooms/'+c).get());if(!snap.exists()){lobErr('找不到這個房間');return}
   const D=snap.val(),ids=Object.keys(D.players||{}).filter(k=>k!==uid&&D.players[k].online!==false);
   if(ids.length>=2){lobErr('這個房間已經滿了');return}
-  await tmo(fdb.ref(`rooms/${c}/players/${uid}`).update({name,online:true,drops:0}));enter(c)}catch(e){lobErr('連不上伺服器，可能是同時在線的人太多，請稍後再試')}finally{netDown()}
+  await tmo(fdb.ref(`rooms/${c}/players/${uid}`).update({name,online:true,drops:0}));enter(c)}catch(e){lobErr(NONET)}finally{netDown()}
 }
 function enter(c){
  if(!inRoom){inRoom=true;netUp();fdb.ref('.info/serverTimeOffset').once('value',x=>off=x.val()||0)}
@@ -875,13 +886,23 @@ function finish(){
  $('ovImg').src=url;$('dl').href=url||'#';
  $('hist').innerHTML=hist.map((h,k)=>`<div><i><b style="background:${rgb(h.t)}"></b><b style="background:${rgb(h.c)}"></b></i>${esc(names[k]||'')} ${h.s}</div>`).join('');
  $('ov').classList.add('on');ui();
- const sc=total;if(fdb&&(netBusy||!myName)){$('lbNote').textContent=netBusy?'剛剛同時在線的人太多，暱稱沒登記成功，這局沒有登上排行榜':''}
+ const sc=total;if(fdb&&(netBusy||!myName)){$('lbNote').textContent='暱稱沒有登記成功（線上人數太多或暱稱已被使用），這局沒有登上排行榜'}
  else{$('lbNote').textContent=fdb?'送出分數到排行榜…':'';submitScore(sc).then(x=>{lbLine($('lbNote'),x,sc);if(!x&&fdb)$('lbNote').textContent='目前同時在線的人太多，這局沒有登上排行榜，請稍後再試'})}
 }
 $('again').onclick=()=>{sClick();startSolo()};
 $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbClose').onclick=closeLB;
 $('mute').onclick=()=>{setMute(!muted);if(!muted){audio();sClick()}};setMute(muted);
-$('solo').onclick=async()=>{audio();sClick();const n=await getNickChecked();if(n)startSolo()};
+$('solo').onclick=async()=>{audio();sClick();
+ const raw=$('nick').value.trim().replace(/\s+/g,' ');if(!raw){lobErr('先輸入暱稱');$('nick').focus();return}
+ const n=raw.slice(0,10);
+ if(!(myName&&nameKey(myName)===nameKey(n))){
+  myName=null;netBusy=false;
+  if(fdb){lobErr('確認暱稱中…');const r_=await claimName(n,4000);
+   if(r_===false){lobErr(`「${n}」已經有人用了，換一個暱稱吧`);$('nick').focus();$('nick').select();return}
+   netBusy=r_===null}
+  else fbReady.then(ok_=>{if(ok_&&!myName)claimName(n,6000)});
+ }
+ lobErr('');try{localStorage.setItem('oilNick',n)}catch(e){}startSolo()};
 $('create').onclick=()=>{audio();sClick();createRoom()};
 $('join').onclick=()=>{audio();sClick();joinRoom()};
 $('dl').addEventListener('click',sClick);
