@@ -704,7 +704,13 @@ let joinedSnd=false,finalSnd=false,lastTick=-1;
 let fdb=null,off=0,ref=null,room=null,cur=0,curSeed=null,shown={},roundStart=0;
 const uid=(()=>{let u;try{u=sessionStorage.getItem('oilUid')}catch(e){}if(!u){u='u'+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('oilUid',u)}catch(e){}}return u})();
 try{if(FIREBASE_CONFIG&&FIREBASE_CONFIG.databaseURL&&window.firebase){firebase.initializeApp(FIREBASE_CONFIG);fdb=firebase.database();
- fdb.ref('.info/serverTimeOffset').on('value',x=>off=x.val()||0)}}catch(e){fdb=null}
+ fdb.goOffline()}}catch(e){fdb=null}
+/* connect only while something needs the server; free plan allows 100 at once */
+let netN=0,netT=0;
+function netUp(){if(!fdb)return;netN++;clearTimeout(netT);fdb.goOnline()}
+function netDown(){if(!fdb)return;netN=Math.max(0,netN-1);if(!netN){clearTimeout(netT);netT=setTimeout(()=>{if(!netN)fdb.goOffline()},3000)}}
+let inRoom=false;
+const tmo=(p,ms=8000)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),ms))]);
 const TS=()=>firebase.database.ServerValue.TIMESTAMP,now=()=>Date.now()+off;
 const arr=c=>c&&typeof c==='object'&&c[0]!=null?[+c[0],+c[1],+c[2]]:null;
 const sumRes=p=>Object.values((p&&p.res)||{}).reduce((a,r)=>a+((r&&r.s)||0),0);
@@ -720,26 +726,28 @@ const nameKey=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ').replace(/[.#
 let myName=null;
 async function claimName(n){
  if(!fdb)return true;
- try{const res=await fdb.ref('names/'+nameKey(n)).transaction(cur=>{if(cur===null)return{name:n,owner:devId,at:Date.now()};return},undefined,false);
-  const v=res.snapshot.val();if(v&&v.owner===devId){myName=n;return true}return false}catch(e){return null}}
+ netUp();try{const res=await tmo(fdb.ref('names/'+nameKey(n)).transaction(cur=>{if(cur===null)return{name:n,owner:devId,at:Date.now()};return},undefined,false));
+  const v=res.snapshot.val();if(v&&v.owner===devId){myName=n;return true}return false}catch(e){return null}finally{netDown()}}
 async function getNickChecked(){
  const raw=$('nick').value.trim().replace(/\s+/g,' ');if(!raw){lobErr('先輸入暱稱');$('nick').focus();return null}
  const n=raw.slice(0,10);if(myName&&nameKey(myName)===nameKey(n)){lobErr('');return n}
  lobErr('確認暱稱中…');const r_=await claimName(n);
  if(r_===false){lobErr(`「${n}」已經有人用了，換一個暱稱吧`);$('nick').focus();$('nick').select();return null}
+ netBusy=r_===null;
  lobErr('');try{localStorage.setItem('oilNick',n)}catch(e){}return n}
+let netBusy=false;
 async function submitScore(score){
  if(!fdb||!myName)return null;const k=nameKey(myName);
- try{await fdb.ref('lb/'+k).transaction(c=>c?{name:myName,best:Math.max(c.best||0,score),games:(c.games||0)+1,at:c.best>=score?c.at:Date.now()}:{name:myName,best:score,games:1,at:Date.now()});
-  const me=(await fdb.ref('lb/'+k).get()).val();const above=(await fdb.ref('lb').orderByChild('best').startAt(me.best+1).get());
-  let n=0;above.forEach(()=>{n++});return{best:me.best,rank:n+1,newBest:score>=me.best}}catch(e){return null}}
+ netUp();try{await tmo(fdb.ref('lb/'+k).transaction(c=>c?{name:myName,best:Math.max(c.best||0,score),games:(c.games||0)+1,at:c.best>=score?c.at:Date.now()}:{name:myName,best:score,games:1,at:Date.now()}),10000);
+  const me=(await tmo(fdb.ref('lb/'+k).get())).val();const above=(await tmo(fdb.ref('lb').orderByChild('best').startAt(me.best+1).get()));
+  let n=0;above.forEach(()=>{n++});return{best:me.best,rank:n+1,newBest:score>=me.best}}catch(e){return null}finally{netDown()}}
 function lbLine(el,r_,score){el.textContent=r_?(r_.newBest&&score===r_.best?`這局 ${score} 分，刷新你的最高分！排行榜第 ${r_.rank} 名`:`這局 ${score} 分 · 你的最高分 ${r_.best}，排行榜第 ${r_.rank} 名`):''}
 let lbQ=null;
 function openLB(){
  audio();sClick();$('lbov').classList.add('on');$('lbList').innerHTML='';
  if(!fdb){$('lbMsg').textContent='排行榜需要連上網路才能看。';return}
- $('lbMsg').textContent='讀取中…';
- lbQ=fdb.ref('lb').orderByChild('best').limitToLast(100);
+ $('lbMsg').textContent='讀取中…';setTimeout(()=>{if($('lbMsg').textContent==='讀取中…'&&$('lbov').classList.contains('on'))$('lbMsg').textContent='目前同時在線的人太多，排行榜暫時讀不到，請稍後再試。'},8000);
+ if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref('lb').orderByChild('best').limitToLast(100);
  lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number')arr.push(v)});
   arr.sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
   const mine=nameKey(myName||$('nick').value||'');let rank=0,prev=null;
@@ -747,23 +755,24 @@ function openLB(){
    return`<li class="${nameKey(v.name)===mine&&mine?'me':''}"><span class="r">${rank}</span><span class="n">${esc(v.name)}</span><b>${v.best|0}</b></li>`}).join('');
   $('lbMsg').textContent=arr.length?'':'還沒有人上榜，快來搶第一名！'},()=>{$('lbMsg').textContent='讀取失敗，請稍後再試。'});
 }
-function closeLB(){sClick();$('lbov').classList.remove('on');if(lbQ){lbQ.off();lbQ=null}}
+function closeLB(){sClick();$('lbov').classList.remove('on');if(lbQ){lbQ.off();lbQ=null;netDown()}}
 
 async function createRoom(){
  const name=await getNickChecked();if(!name)return;lobErr('建立中…');
- try{let c,tries=0;do{c=String(1000+Math.floor(Math.random()*9000));tries++}while((await fdb.ref('rooms/'+c).get()).exists()&&tries<8);
-  await fdb.ref('rooms/'+c).set({host:uid,seed:Math.random()*1e9|0,state:'waiting',round:0,created:TS(),players:{[uid]:{name,online:true,drops:0}}});
-  enter(c)}catch(e){lobErr('連不上伺服器，請檢查 Firebase 設定或網路')}
+ netUp();try{let c,tries=0;do{c=String(1000+Math.floor(Math.random()*9000));tries++}while((await tmo(fdb.ref('rooms/'+c).get())).exists()&&tries<8);
+  await tmo(fdb.ref('rooms/'+c).set({host:uid,seed:Math.random()*1e9|0,state:'waiting',round:0,created:TS(),players:{[uid]:{name,online:true,drops:0}}}));
+  enter(c)}catch(e){lobErr('連不上伺服器，可能是同時在線的人太多，請稍後再試')}finally{netDown()}
 }
 async function joinRoom(){
  const name=await getNickChecked();if(!name)return;const c=$('code').value.trim();if(!/^\d{4}$/.test(c)){lobErr('房號是 4 位數字');return}
  lobErr('加入中…');
- try{const snap=await fdb.ref('rooms/'+c).get();if(!snap.exists()){lobErr('找不到這個房間');return}
+ netUp();try{const snap=await tmo(fdb.ref('rooms/'+c).get());if(!snap.exists()){lobErr('找不到這個房間');return}
   const D=snap.val(),ids=Object.keys(D.players||{}).filter(k=>k!==uid&&D.players[k].online!==false);
   if(ids.length>=2){lobErr('這個房間已經滿了');return}
-  await fdb.ref(`rooms/${c}/players/${uid}`).update({name,online:true,drops:0});enter(c)}catch(e){lobErr('連不上伺服器，請檢查 Firebase 設定或網路')}
+  await tmo(fdb.ref(`rooms/${c}/players/${uid}`).update({name,online:true,drops:0}));enter(c)}catch(e){lobErr('連不上伺服器，可能是同時在線的人太多，請稍後再試')}finally{netDown()}
 }
 function enter(c){
+ if(!inRoom){inRoom=true;netUp();fdb.ref('.info/serverTimeOffset').once('value',x=>off=x.val()||0)}
  joinedSnd=false;ref=fdb.ref('rooms/'+c);cur=0;curSeed=null;shown={};
  ref.child(`players/${uid}/online`).onDisconnect().set(false);
  $('codeBig').textContent=c;$('waitMsg').textContent='把房號告訴朋友，等對方加入…';showLobby(true);
@@ -771,6 +780,7 @@ function enter(c){
 }
 function leave(){
  if(ref){ref.off();ref.child(`players/${uid}/online`).set(false);ref=null}
+ if(inRoom){inRoom=false;netDown()}
  room=null;mode='solo';document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;$('pkov').classList.remove('on');showLobby(false);
 }
 function onRoom(D){
@@ -859,7 +869,8 @@ function finish(){
  $('ovImg').src=url;$('dl').href=url||'#';
  $('hist').innerHTML=hist.map((h,k)=>`<div><i><b style="background:${rgb(h.t)}"></b><b style="background:${rgb(h.c)}"></b></i>${esc(names[k]||'')} ${h.s}</div>`).join('');
  $('ov').classList.add('on');ui();
- $('lbNote').textContent=myName&&fdb?'送出分數到排行榜…':'';const sc=total;submitScore(sc).then(x=>lbLine($('lbNote'),x,sc));
+ const sc=total;if(fdb&&(netBusy||!myName)){$('lbNote').textContent=netBusy?'剛剛同時在線的人太多，暱稱沒登記成功，這局沒有登上排行榜':''}
+ else{$('lbNote').textContent=fdb?'送出分數到排行榜…':'';submitScore(sc).then(x=>{lbLine($('lbNote'),x,sc);if(!x&&fdb)$('lbNote').textContent='目前同時在線的人太多，這局沒有登上排行榜，請稍後再試'})}
 }
 $('again').onclick=()=>{sClick();startSolo()};
 $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbClose').onclick=closeLB;
