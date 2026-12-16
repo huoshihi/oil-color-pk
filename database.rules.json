@@ -1,0 +1,33 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "mm": {
+      "waiting": { ".read": true, ".write": true },
+      "waiting3": { ".read": true, ".write": true },
+      "waiting4": { ".read": true, ".write": true }
+    },
+    "names": {
+      "$key": {
+        ".read": true,
+        ".write": "!data.exists() || data.child('owner').val() === newData.child('owner').val()"
+      }
+    },
+    "lb": {
+      ".read": true,
+      ".indexOn": ["best"],
+      "$key": { ".write": true }
+    },
+    "lbd": {
+      "$day": {
+        ".read": true,
+        ".indexOn": ["best"],
+        "$key": { ".write": true }
+      }
+    }
+  }
+}

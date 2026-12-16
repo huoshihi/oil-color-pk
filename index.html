@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>油畫調色 PK</title>
-<meta name="claude:search" content="一個像在畫油畫的調色遊戲：從十二支顏料管擠出有厚度的油畫顏料到木頭調色盤上，用手指當刮刀推開、拌勻，再用畫筆畫到亞麻畫布上，看跟參考色有多接近。顏料有光澤與筆毛紋理。每局五筆，完成一幅抽象畫並計分。可以建立房間和朋友雙人連線對戰，比誰調得準。白色藝廊般的簡潔畫面。">
+<title>油畫調色 PK · 最多 4 人</title>
+<meta name="claude:search" content="一個像在畫油畫的調色遊戲：從七支顏料管擠出有厚度的油畫顏料到木頭調色盤上，用手指當刮刀推開、拌勻，再用畫筆畫到亞麻畫布上，看跟參考色有多接近。顏料有光澤與筆毛紋理。每局五筆，完成一幅抽象畫並計分。支援 2 至 4 人連線對戰與同機輪流對戰，比誰調得準。白色藝廊般的簡潔畫面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--ink:#1c1b1a;--mut:#8a8580;--line:#e8e5e1}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{background:#fff}
 body{margin:0;color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -55,15 +56,37 @@ h1{font:900 21px/1 "Noto Serif TC",serif;margin:0;letter-spacing:.12em;white-spa
 .icon .x{display:none}.icon.off .x{display:block}.icon.off .w{display:none}
 body.pk .stats{display:none}
 .vs{flex:none;margin:0 16px;background:var(--soft);border-radius:16px}
-.vs>div{padding:7px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
-.vs .p{display:flex;align-items:center;gap:8px;min-width:0}
-.vs .p.op{justify-content:flex-end;text-align:right}
-.vs .p b{display:block;font:600 13px "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vs .p span{font:900 24px/1 "Noto Serif TC",serif}
-.vs .p small{display:block;font-size:10px;color:var(--mut);white-space:nowrap}
-.vs .t{text-align:center;font:900 24px/1 "Noto Serif TC",serif;min-width:70px}
+.vs-in{padding:7px 12px;display:flex;align-items:center;gap:10px}
+.vs .t{flex:none;text-align:center;font:900 22px/1 "Noto Serif TC",serif;min-width:74px;padding-right:10px;border-right:1px solid var(--line)}
 .vs .t small{display:block;font:400 10px "Noto Sans TC";color:var(--mut);margin-top:3px;white-space:nowrap}
 .vs .t.low{color:#c0283a}
+.vs-ps{flex:1;min-width:0;display:grid;grid-template-columns:repeat(var(--pc,2),minmax(0,1fr));gap:6px}
+.vp{display:flex;flex-direction:column;gap:2px;padding:5px 9px;border-radius:10px;min-width:0;background:rgba(255,255,255,.55);transition:background .2s,opacity .2s}
+.vp.me,.vp.active{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.09)}
+.vp.active{box-shadow:0 0 0 1.5px var(--ink),0 2px 6px rgba(0,0,0,.08)}
+.vp.off{opacity:.45}
+.vp-top{display:flex;align-items:center;gap:5px;min-width:0}
+.pdot{width:7px;height:7px;border-radius:50%;flex:none}
+.vp-n{font:600 12px/1.2 "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.vp-tag{font:500 9px/1 "Noto Sans TC";color:var(--mut);background:var(--soft);padding:2px 4px;border-radius:4px;flex:none}
+.vp-bot{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.vp-s{font:900 19px/1 "Noto Serif TC",serif}
+.vp.lead .vp-s{color:#c0283a}
+.vp-st{font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vp.done .vp-st{color:#2b7a4b;font-weight:500}
+@media (max-width:679px){
+ .vs-in{padding:6px 10px;flex-direction:column;gap:5px}
+ .vs .t{display:flex;align-items:baseline;justify-content:center;gap:8px;border-right:0;padding:0;min-width:0;font-size:17px}
+ .vs .t small{margin-top:0;font-size:11px}
+ .vs-ps{width:100%;gap:5px}
+}
+@media (max-width:440px){
+ .vp{padding:4px 6px}
+ .vp-n{font-size:11px}
+ .vp-s{font-size:16px}
+ .vp-st{font-size:9px}
+ .vp-tag{display:none}
+}
 
 .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
  grid-template-areas:"easel" "tubes" "pal" "ctrl";gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
@@ -109,13 +132,23 @@ body.pk .stats{display:none}
 #go{background:var(--ink);color:#fff;font:600 15px "Noto Serif TC",serif;letter-spacing:.12em;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .acts button:not(:disabled):active{transform:scale(.97)}
 .acts button:disabled{opacity:.35;cursor:default;box-shadow:none}
-.res{min-height:30px;display:flex;align-items:center;gap:10px;overflow:hidden;padding:0 4px}
+.res{min-height:30px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;overflow:hidden;padding:0 4px}
 .res:empty{display:none}
 .res .pair{display:flex;flex:none}
 .res .pair i{width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px var(--soft),0 1px 3px rgba(0,0,0,.2)}
 .res .pair i+i{margin-left:-6px}
 .res .pct{font:900 20px/1 "Noto Serif TC",serif;flex:none}
 .res p{margin:0;color:var(--mut);font-size:12px;line-height:1.35}
+.mres{width:100%;display:flex;flex-direction:column;gap:5px}
+.mres-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.mc{display:inline-flex;align-items:center;gap:4px;padding:3px 7px 3px 4px;border-radius:999px;background:#fff;font-size:11px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.mc i{width:15px;height:15px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.mc em{font-style:normal;max-width:4.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}
+.mc b{font:900 13px/1 "Noto Serif TC",serif;color:var(--ink)}
+.mc.me{box-shadow:0 0 0 1.2px var(--ink)}
+.mc.me em{color:var(--ink);font-weight:500}
+.mc.best b{color:#c0283a}
+.mc.ref{background:var(--soft2);color:var(--mut);padding-right:8px}
 
 @media (min-width:900px) and (min-aspect-ratio:5/4){
  .top{padding:16px 28px 12px}
@@ -147,10 +180,9 @@ body.pk .stats{display:none}
   <button class="icon" id="lbBtn" aria-label="排行榜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3M9 20h6M10 16h4v4h-4z"/></svg></button>
   <button class="icon" id="mute" aria-label="關閉音效"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 </header>
-<div class="vs" id="vs" hidden><div>
-  <div class="p"><span id="vsMeS">0</span><div><b id="vsMeN">你</b><small>你</small></div></div>
-  <div class="t" id="timerBox"><span id="timer">90</span><small id="timerSub">秒</small></div>
-  <div class="p op"><div><b id="vsOpN">對手</b><small id="vsOpSt">調色中</small></div><span id="vsOpS">0</span></div>
+<div class="vs" id="vs" hidden><div class="vs-in">
+  <div class="t" id="timerBox"><span id="timer">90</span><small id="timerSub">第 1／5 筆 · 秒</small></div>
+  <div class="vs-ps" id="vsPs"></div>
 </div></div>
 <main class="stage">
   <section class="easel">
@@ -182,8 +214,9 @@ body.pk .stats{display:none}
 </div>
 
 <style>
-.ov{position:fixed;inset:0;background:rgba(255,255,255,.94);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
-.ov.on{display:flex;animation:fade .4s}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(255,255,255,.95);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.ov.on{display:flex;animation:fade .35s}
+.ov .card{margin:auto}
 @keyframes fade{from{opacity:0}}
 .card{max-width:420px;width:100%;text-align:center}
 .card h2{font:900 28px/1.1 "Noto Serif TC",serif;margin:0 0 6px;letter-spacing:.08em}
@@ -210,75 +243,177 @@ body.pk .stats{display:none}
 </div></div>
 
 <style>
-.lob{max-width:380px}
-.lob label{display:block;text-align:left;font-size:12px;color:var(--mut);letter-spacing:.06em;margin:26px 0 18px}
-.lob input{display:block;width:100%;margin-top:6px;font:16px "Noto Sans TC",sans-serif;padding:12px 14px;border:1px solid #cfcac4;border-radius:2px;background:#fff;color:var(--ink)}
+.lob{max-width:390px}
+.lob label{display:block;text-align:left;font-size:12px;color:var(--mut);letter-spacing:.06em;margin:20px 0 14px}
+.lob input{display:block;width:100%;margin-top:6px;font:16px "Noto Sans TC",sans-serif;padding:11px 14px;border:1px solid #cfcac4;border-radius:2px;background:#fff;color:var(--ink)}
 .lob input:focus{outline:2px solid var(--ink);outline-offset:-1px}
-.lob .b{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:2px;background:#fff;font-weight:500;letter-spacing:.1em;margin-top:10px}
-.lob .pri{background:var(--ink);color:#fff;font:600 17px "Noto Serif TC",serif;letter-spacing:.14em}
+.lob .b{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:2px;background:#fff;font-weight:500;letter-spacing:.1em;margin-top:10px}
+.lob .pri{background:var(--ink);color:#fff;font:600 16px "Noto Serif TC",serif;letter-spacing:.12em}
 .lob .b:disabled{opacity:.3}
+.size-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}
+.seg{margin:0!important;padding:3px!important}
+.seg button{padding:5px 13px!important;font-size:13px!important}
+.sub2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sub2 .b{margin-top:0}
 .join{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;margin-top:10px}
 .join input{margin:0;text-align:center;letter-spacing:.3em;font-size:18px}
 .join .b{margin:0}
-.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:20px 0 6px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:16px 0 10px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-.code{font:900 64px/1 "Noto Serif TC",serif;letter-spacing:.16em;margin:10px 0 12px}
-.seek{display:flex;justify-content:center;gap:10px;margin:22px 0 14px}
-.seek i{width:16px;height:16px;border-radius:50%;background:#cd242c;animation:bob 1s ease-in-out infinite}
-.seek i:nth-child(2){background:#f8c81c;animation-delay:.15s}.seek i:nth-child(3){background:#1e3aa8;animation-delay:.3s}
-@keyframes bob{50%{transform:translateY(-10px)}}
-.err{color:#c0283a;font-size:14px;min-height:22px;margin:14px 0 0}
-.note{font-size:13px;color:var(--mut);margin:12px 0 0}
-.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:18px 0 8px}
-.duo b{font:600 14px "Noto Serif TC",serif;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.duo .big{font-size:40px;margin:4px 0 10px}
-.duo img{margin:0;min-height:60px;max-height:24dvh;object-fit:contain;background:#f1ebe0}
-.duo .win .big{color:#c0283a}
-.hist .tri i{width:42px;height:42px}
-.pk-wide{max-width:520px}
+.code{font:900 58px/1 "Noto Serif TC",serif;letter-spacing:.16em;margin:8px 0 10px}
+.copy-row{display:flex;justify-content:center;gap:8px;margin-bottom:14px}
+.mini-b{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:5px 13px;font-size:12px;color:var(--ink)}
+.mini-b:active{transform:scale(.97)}
+.wlist{list-style:none;margin:12px 0 8px;padding:0;display:grid;gap:6px;text-align:left}
+.wlist li{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:14px}
+.wlist li.empty{background:transparent;border:1px dashed #d6d1ca;color:var(--mut);font-size:13px}
+.wlist .seat{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 "Noto Serif TC",serif;color:#fff;flex:none}
+.wlist li.empty .seat{background:var(--soft2);color:var(--mut)}
+.wlist .wn{font:600 14px "Noto Serif TC",serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlist .badge{font-size:10px;padding:2px 6px;border-radius:999px;background:#fff;color:var(--mut);border:1px solid var(--line);flex:none}
+.wlist .badge.host{background:var(--ink);color:#fff;border-color:var(--ink)}
+.loc-names{display:grid;gap:8px;margin-top:12px;text-align:left}
+.loc-row{display:flex;align-items:center;gap:8px}
+.loc-row .seat{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 "Noto Serif TC",serif;color:#fff;flex:none}
+.loc-row input{margin:0;padding:9px 12px;font-size:14px}
+.seek{display:flex;justify-content:center;gap:10px;margin:16px 0 10px}
+.seek i{width:14px;height:14px;border-radius:50%;background:#cd242c;animation:bob 1s ease-in-out infinite}
+.seek i:nth-child(2){background:#f8c81c;animation-delay:.15s}.seek i:nth-child(3){background:#1e3aa8;animation-delay:.3s}.seek i:nth-child(4){background:#c01c70;animation-delay:.45s}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.err{color:#c0283a;font-size:13.5px;min-height:20px;margin:10px 0 0}
+.err.info{color:var(--ink)}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.pk-wide{max-width:780px}
+.pk-wide.p2{max-width:540px}
+.podium{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:12px;margin:16px 0 10px}
+@media (max-width:640px){.podium.c3,.podium.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pod{background:var(--soft);border-radius:12px;padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.pod.me{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.pod-head{width:100%;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.pod-rk{font:900 13px/1 "Noto Serif TC",serif;color:var(--mut);flex:none}
+.pod-rk.r1{color:#c9971c}.pod-rk.r2{color:#8e9aa6}.pod-rk.r3{color:#b06d3c}
+.pod b{font:600 13.5px "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .big{font-size:34px;margin:4px 0 8px}
+.pod.win .big{color:#c0283a}
+.pod img{margin:0;width:100%;aspect-ratio:5/4;max-height:22dvh;object-fit:contain;background:#f1ebe0;box-shadow:2px 3px 0 #d9d3ca,0 8px 18px rgba(0,0,0,.1)}
+.pod .pdl{margin-top:6px;font-size:11px;color:var(--mut);text-decoration:underline}
+.rgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 16px;text-align:left}
+@media (max-width:600px){.rgrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}}
+.rcard{background:var(--soft);border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;gap:5px}
+.rcard-t{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;color:var(--mut)}
+.rcard-t b{font:600 12px "Noto Serif TC",serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rref{height:18px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.rrow{display:flex;align-items:center;gap:5px;font-size:11px;min-width:0}
+.rrow i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.rrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}
+.rrow.me span{color:var(--ink);font-weight:500}
+.rrow b{font:700 12px "Noto Serif TC",serif;flex:none}
+.rrow.best b{color:#c0283a}
+.turn-sw{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px}
+.turn-sw i{width:34px;height:34px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.turn-sw b{font:600 16px "Noto Serif TC",serif}
+.turn-list{list-style:none;margin:0;padding:0;display:grid;gap:7px;text-align:left}
+.turn-list li{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:10px;background:var(--soft)}
+.turn-list li.best{background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
+.turn-list .tsw{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.turn-list .tn{flex:1;min-width:0;font:600 14px "Noto Serif TC",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn-list .tsc{text-align:right;flex:none}
+.turn-list .tsc b{font:900 18px/1 "Noto Serif TC",serif;display:block}
+.turn-list li.best .tsc b{color:#c0283a}
+.turn-list .tsc small{font-size:10px;color:var(--mut)}
 .btns .out{background:#fff;color:var(--ink)}
 </style>
 <div class="ov on" id="lobby"><div class="card lob">
   <h2>油畫調色</h2>
-  <div class="cap">雙人對戰 · 同一個參考色，比誰調得準</div>
+  <div class="cap">2～4 人對戰 · 同一個參考色，比誰調得準</div>
   <label>你的暱稱（會顯示在排行榜，不能跟別人重複）<input id="nick" maxlength="10" placeholder="例如：小畫家" autocomplete="nickname"></label>
   <div id="lobMain">
-    <button class="b pri" id="match">線上配對 · 隨機找對手</button>
-    <button class="b" id="create">建立房間</button>
+    <div class="size-row">
+      <span>對戰人數</span>
+      <div class="lbtabs seg" id="sizeSeg" role="radiogroup" aria-label="對戰人數">
+        <button type="button" data-n="2">2 人</button>
+        <button type="button" data-n="3">3 人</button>
+        <button type="button" data-n="4" class="on">4 人</button>
+      </div>
+    </div>
+    <button class="b pri" id="match">線上配對 · 隨機找 4 人</button>
+    <button class="b" id="create">建立 4 人房間</button>
     <div class="join"><input id="code" inputmode="numeric" maxlength="4" placeholder="房號" aria-label="房號"><button class="b" id="join">加入</button></div>
     <p class="note" id="cfgNote" hidden>連線對戰還沒設定 Firebase，請照檔案開頭的說明貼上設定。</p>
     <div class="or">或</div>
-    <button class="b" id="solo">單人練習</button>
+    <div class="sub2">
+      <button class="b" id="solo">單人練習</button>
+      <button class="b" id="localBtn">同機多人</button>
+    </div>
     <button class="b ghost" id="lbBtn2">查看排行榜</button>
   </div>
   <div id="lobWait" hidden>
     <div class="cap" id="codeCap">房號</div>
     <div class="code" id="codeBig"></div>
-    <div class="seek" id="seek" hidden><i></i><i></i><i></i></div>
-    <p id="waitMsg" class="note">把房號告訴朋友，等對方加入…</p>
+    <div class="copy-row" id="copyRow">
+      <button type="button" class="mini-b" id="copyCode">複製房號</button>
+      <button type="button" class="mini-b" id="copyLink">複製邀請連結</button>
+    </div>
+    <div class="seek" id="seek" hidden><i></i><i></i><i></i><i></i></div>
+    <ul class="wlist" id="waitPlayers"></ul>
+    <p id="waitMsg" class="note">把房號告訴朋友，等待加入…</p>
+    <button class="b pri" id="startNow" hidden>立即開始</button>
     <button class="b" id="leave1">離開房間</button>
   </div>
   <p class="err" id="lobErr" role="alert"></p>
 </div></div>
 
+<div class="ov" id="localOv"><div class="card lob">
+  <h2>同機多人對戰</h2>
+  <div class="cap">免連線 · 2～4 人輪流在同一台裝置調色</div>
+  <div class="size-row" style="margin-top:18px">
+    <span>遊玩人數</span>
+    <div class="lbtabs seg" id="locSizeSeg">
+      <button type="button" data-n="2">2 人</button>
+      <button type="button" data-n="3">3 人</button>
+      <button type="button" data-n="4" class="on">4 人</button>
+    </div>
+  </div>
+  <div class="size-row">
+    <span>每筆限時</span>
+    <div class="lbtabs seg" id="locTimeSeg">
+      <button type="button" data-t="0" class="on">不限時</button>
+      <button type="button" data-t="60">60 秒</button>
+      <button type="button" data-t="90">90 秒</button>
+    </div>
+  </div>
+  <div class="loc-names" id="locNames"></div>
+  <p class="err" id="locErr" role="alert"></p>
+  <div class="btns" style="margin-top:12px">
+    <button type="button" class="out" id="locBack">返回</button>
+    <button type="button" id="locStart">開始對戰</button>
+  </div>
+</div></div>
+
+<div class="ov" id="turnOv"><div class="card lob" style="max-width:440px">
+  <div class="cap" id="turnCap">第 1／5 筆</div>
+  <h2 id="turnTitle" style="margin-top:6px"></h2>
+  <p class="note" id="turnSub" style="margin:6px 0 16px"></p>
+  <div id="turnBody"></div>
+  <div class="btns one" style="margin-top:18px"><button type="button" id="turnGo">開始調色</button></div>
+</div></div>
+
 <div class="ov" id="pkov"><div class="card pk-wide">
   <h2 id="pkT"></h2>
-  <div class="cap">五筆總分 · 滿分 500</div>
-  <div class="duo">
-    <div id="pkMe"><b id="pkMeN"></b><div class="big" id="pkMeS"></div><img id="pkMeImg" alt="你的作品"></div>
-    <div id="pkOp"><b id="pkOpN"></b><div class="big" id="pkOpS"></div><img id="pkOpImg" alt="對手的作品"></div>
-  </div>
-  <div class="cap" style="margin-bottom:8px">每一筆：參考色／你／對手</div>
-  <div class="hist" id="pkHist"></div>
+  <div class="cap" id="pkSub">五筆總分 · 滿分 500</div>
+  <div class="podium" id="pkGrid"></div>
+  <div class="cap" style="margin:10px 0 8px">每一筆調色對照（上：參考色 · 下：各玩家）</div>
+  <div class="rgrid" id="pkHist"></div>
   <p class="note lbn" id="pkLbNote"></p>
   <div class="btns"><button class="out" id="pkLeave">回到主頁</button><button id="pkAgain">再來一把</button></div>
+  <a id="pkDl" class="dllink" download="我的油畫.png" href="#" hidden>存下我的作品</a>
   <p class="err" id="pkErr"></p>
 </div></div>
 
 <style>
 .lob .ghost{border-color:transparent;background:var(--soft);margin-top:8px}
 .lbn{margin:-10px 0 16px;color:var(--ink);font-weight:500}
-#lbov{background:#fff}
+#lbov{background:#fff;z-index:25}
 .lbc{max-width:400px}
 #lbList{list-style:none;margin:16px 0 0;padding:0;max-height:min(56dvh,520px);overflow:auto;text-align:left;border-top:1px solid var(--line)}
 #lbList li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 10px;border-bottom:1px solid var(--line)}
@@ -297,7 +432,7 @@ body.pk .stats{display:none}
 </style>
 <div class="ov" id="lbov"><div class="card lbc">
   <h2>排行榜</h2>
-  <div class="cap" id="lbCap">每個人的最高分 · 單人和雙人都算 · 滿分 500</div>
+  <div class="cap" id="lbCap">每個人的最高分 · 單人和多人對戰都算 · 滿分 500</div>
   <div class="lbtabs"><button id="tabDay" class="on">今日</button><button id="tabAll">總榜</button></div>
   <div class="lbbar"><span id="lbCount"></span><button id="lbMe" hidden>跳到我的名次</button></div>
   <ol id="lbList"></ol>
@@ -387,6 +522,8 @@ class Surf{
  }
  mean(){let T=0,a=0,b=0,c=0;for(let i=0;i<this.t.length;i++){const v=this.t[i];if(v>.01){T+=v;a+=v*this.l0[i];b+=v*this.l1[i];c+=v*this.l2[i]}}
   return T?{T,l:[a/T,b/T,c/T]}:null}
+ snap(){return{t:new Float32Array(this.t),l0:new Float32Array(this.l0),l1:new Float32Array(this.l1),l2:new Float32Array(this.l2)}}
+ load(s){if(!s){this.clear();return}this.t.set(s.t);this.l0.set(s.l0);this.l1.set(s.l1);this.l2.set(s.l2)}
 }
 
 
@@ -683,23 +820,37 @@ function genAll(seed){
   cand=cand||cands[0];picked.push(cand[0]);nm.push(cand[0]);out.push(mixCounts(cand[1]).map(Math.round))}
  names=nm;return out}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let mode='solo',targets=[],submitted=false;
+const SEAT_C=['#cd242c','#1e3aa8','#d89b10','#b31d6b'];
+let mode='solo',targets=[],submitted=false,myFullImg='';
+let localGame=null,locMax=4,locTime=0,selMax=4;
+try{const sm=+localStorage.getItem('oilMaxP');if(sm>=2&&sm<=4)selMax=sm}catch(e){}
+function artThumb(){try{return art.render().toDataURL('image/jpeg',.76)}catch(e){return''}}
 function ui(){
  const n=drops();
  document.querySelectorAll('.tube').forEach((t,i)=>{t.querySelector('em').textContent=cnt[i]||'';t.disabled=done||busy});
  $('hint').style.display=n?'none':'flex';
  const p=Math.round(unif*100);$('mfill').style.width=(n?p:0)+'%';$('mval').textContent=n?p+'%':'—';
  $('clear').disabled=!n||done||busy;$('stir').disabled=!n||done||busy||unif>.97;
- if(mode==='pk'){$('go').disabled=busy||done||!n;$('goT').textContent=busy?'下筆中…':done?'等待對手…':'畫上畫布'}
- else{$('go').disabled=busy||(!n&&!done);$('goT').textContent=done?(round<R?'下一筆':'看作品'):'畫上畫布'}
- $('rnd').textContent=`${round}／${R}`;$('timerSub').textContent=`第 ${round}／${R} 筆 · 秒`;$('tot').textContent=total;$('best').textContent=getBest()||'—';
+ if(mode==='pk'){$('go').disabled=busy||done||!n;$('goT').textContent=busy?'下筆中…':done?'等待其他玩家…':'畫上畫布'}
+ else if(mode==='local'){
+  const lg=localGame,lastP=lg&&lg.turn>=lg.players.length-1,nextP=lg&&!lastP?lg.players[lg.turn+1]:null;
+  $('go').disabled=busy||(!n&&!done);
+  $('goT').textContent=busy?'下筆中…':done?(lastP?`看第 ${round} 筆排行`:`換 ${nextP?nextP.name:'下一位'}`):'畫上畫布';
+ }else{$('go').disabled=busy||(!n&&!done);$('goT').textContent=done?(round<R?'下一筆':'看作品'):'畫上畫布'}
+ $('rnd').textContent=`${round}／${R}`;
+ if(mode==='local'&&localGame&&!localGame.timeLimit)$('timerSub').textContent=`第 ${round}／${R} 筆 · 不限時`;
+ else $('timerSub').textContent=`第 ${round}／${R} 筆 · 秒`;
+ $('tot').textContent=total;$('best').textContent=getBest()||'—';
 }
 const tip='<p>拌得越勻，筆觸越乾淨、分數越高。</p>';
-function begin(){if(round>1||mode==='pk')sNext();pal.clear();cnt=P.map(()=>0);done=false;submitted=false;unif=0;target=targets[round-1];targetLab=lab(target);paintChip(target);$('tName').textContent=names[round-1]||'參考色';qPal();
- $('res').innerHTML=mode==='pk'?'<p>同一個參考色，時間到會自動下筆。</p>':tip;ui()}
-function newGame(seed){round=1;total=0;hist=[];targets=genAll(seed);art.clear();qArt();
- ['ov','pkov','lobby'].forEach(k=>$(k).classList.remove('on'));begin()}
-function startSolo(){mode='solo';document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;newGame(Math.random()*1e9|0)}
+function begin(){if(round>1||mode==='pk'||mode==='local')sNext();lastTick=-1;pal.clear();cnt=P.map(()=>0);done=false;submitted=false;unif=0;target=targets[round-1];targetLab=lab(target);paintChip(target);$('tName').textContent=names[round-1]||'參考色';qPal();
+ if(mode==='pk')$('res').innerHTML='<p>所有人調同一個參考色，時間到會自動下筆。</p>';
+ else if(mode==='local'&&localGame){const cp=localGame.players[localGame.turn];$('res').innerHTML=`<p>輪到 <b>${esc(cp.name)}</b> 調色${localGame.timeLimit?'，時間到會自動下筆':'，拌勻後按「畫上畫布」'}。</p>`}
+ else $('res').innerHTML=tip;
+ ui()}
+function newGame(seed,startR=1){round=startR;total=0;hist=[];myFullImg='';targets=genAll(seed);art.clear();qArt();
+ ['ov','pkov','lobby','localOv','turnOv'].forEach(k=>$(k).classList.remove('on'));begin()}
+function startSolo(){localGame=null;mode='solo';document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;newGame(Math.random()*1e9|0)}
 
 /* ---------- submit a stroke ---------- */
 function submit(){
@@ -710,23 +861,142 @@ function submit(){
  brush(round-1,()=>{busy=false;result(s,mc)});
 }
 function result(s,mc){
- if(mode==='pk')mc?sNext():sTimeUp();else sScore(s);
+ if(mode==='pk')mc?sNext():sTimeUp();else if(mode==='local'){mc?sScore(s):sTimeUp()}else sScore(s);
  total+=s;hist.push({t:target,c:mc,s});done=true;
+ const msg=s>=95?'幾乎一模一樣':s>=85?'非常接近':s>=70?'有點像了，再細調':s>=50?'方向對了一半':'差得有點多';
  if(mode==='pk'){
-  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${mc?rgb(mc):'#eee'}"></i></div><div class="pct">${s}</div><p>${mc?'已下筆':'時間到，調色盤是空的'}　等待對手下筆…</p>`;
-  if(ref){ref.child(`players/${uid}/res/r${round}`).set({s,c:mc?mc.map(Math.round):null});
-   if(round===R){let img='';try{img=ACV.toDataURL('image/jpeg',.72)}catch(e){}ref.child(`players/${uid}/img`).set(img)}}
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${mc?rgb(mc):'#eee'}"></i></div><div class="pct">${s}</div><p id="waitSub">${mc?'已下筆':'時間到，調色盤是空的'}　等待其他玩家下筆…</p>`;
+  if(ref){
+   const upd={[`res/r${round}`]:{s,c:mc?mc.map(Math.round):null}};
+   if(round===R){drawArt();upd.img=artThumb();try{myFullImg=ACV.toDataURL('image/png')}catch(e){}}
+   ref.child(`players/${uid}`).update(upd);
+  }
+ }else if(mode==='local'&&localGame){
+  const p=localGame.players[localGame.turn];
+  p.res['r'+round]={s,c:mc?mc.map(Math.round):null};
+  p.artSnap=art.snap();
+  if(round===R){drawArt();p.img=artThumb();try{p.fullImg=ACV.toDataURL('image/png')}catch(e){}}
+  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${mc?rgb(mc):'#eee'}"></i></div><div class="pct">${s}</div><p>${esc(p.name)}：${mc?msg:'時間到，調色盤是空的'}</p>`;
+  renderLocalVs();
  }else{
-  const msg=s>=95?'幾乎一模一樣':s>=85?'非常接近':s>=70?'有點像了，再細調':s>=50?'方向對了一半':'差得有點多';
   $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${rgb(mc)}"></i></div><div class="pct">${s}</div><p>${msg}　左參考色、右你調的</p>`;
  }
  ui();
 }
 
-/* ---------- online PK (Firebase Realtime Database) ---------- */
+/* ---------- shared 2–4 player scoreboard & ranking helpers ---------- */
+function renderVs(list){
+ const box=$('vsPs');box.style.setProperty('--pc',Math.max(2,list.length));
+ const top=Math.max(0,...list.map(p=>p.score));
+ box.innerHTML=list.map(p=>{
+  const cls=['vp',p.isMe?'me':'',p.isActive?'active':'',!p.online?'off':'',p.submitted?'done':'',top>0&&p.score===top?'lead':''].filter(Boolean).join(' ');
+  const tag=p.tag?`<span class="vp-tag">${esc(p.tag)}</span>`:'';
+  return`<div class="${cls}"><div class="vp-top"><i class="pdot" style="background:${SEAT_C[p.seat%4]}"></i><b class="vp-n">${esc(p.name)}</b>${tag}</div><div class="vp-bot"><span class="vp-s">${p.score}</span><small class="vp-st">${esc(p.status)}</small></div></div>`;
+ }).join('');
+}
+function rankPlayers(list){
+ const sorted=list.map((p,i)=>({...p,seat:p.seat!=null?p.seat:i,score:sumRes(p)})).sort((a,b)=>b.score-a.score||a.seat-b.seat);
+ let rk=0,prev=null;
+ sorted.forEach((p,i)=>{if(p.score!==prev){rk=i+1;prev=p.score}p.rank=rk});
+ return sorted;
+}
+
+/* ---------- local 2–4 player pass-and-play mode ---------- */
+function renderLocInputs(){
+ const curVals=[...$('locNames').querySelectorAll('input')].map(el=>el.value);
+ const def1=($('nick').value||'').trim().slice(0,10)||'玩家 1';
+ let html='';
+ for(let i=0;i<locMax;i++){
+  const val=curVals[i]!=null?curVals[i]:(i===0?def1:`玩家 ${i+1}`);
+  html+=`<div class="loc-row"><span class="seat" style="background:${SEAT_C[i]}">${i+1}</span><input maxlength="10" value="${esc(val)}" placeholder="玩家 ${i+1}" aria-label="玩家 ${i+1} 暱稱"></div>`;
+ }
+ $('locNames').innerHTML=html;
+}
+function openLocalSetup(){
+ locMax=selMax;
+ $('locSizeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===locMax));
+ $('locTimeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t===locTime));
+ $('locErr').textContent='';renderLocInputs();
+ $('lobby').classList.remove('on');$('localOv').classList.add('on');
+}
+function startLocal(pNames,timeSec){
+ mode='local';finalSnd=false;
+ document.body.classList.add('pk');$('vs').hidden=false;$('bestBox').hidden=true;
+ round=1;total=0;hist=[];targets=genAll(Math.random()*1e9|0);
+ localGame={
+  players:pNames.map((n,i)=>({id:'loc'+i,seat:i,name:n,res:{},artSnap:null,img:'',fullImg:''})),
+  turn:0,timeLimit:timeSec*1000,turnStart:0,paused:true,summary:false
+ };
+ ['ov','pkov','lobby','localOv'].forEach(k=>$(k).classList.remove('on'));
+ renderLocalVs();showLocalHandoff();
+}
+function renderLocalVs(){
+ if(!localGame)return;
+ const list=localGame.players.map((p,i)=>{
+  const doneR=!!(p.res&&p.res['r'+round]);
+  const active=!localGame.summary&&i===localGame.turn;
+  return{
+   seat:p.seat,name:p.name,score:sumRes(p),online:true,submitted:doneR,
+   isMe:false,isActive:active,tag:active?'輪到':'',
+   status:doneR?'✓ 已下筆':active?'調色中':'等待中'
+  };
+ });
+ renderVs(list);
+}
+function showLocalHandoff(){
+ const lg=localGame,p=lg.players[lg.turn];
+ lg.paused=true;lg.summary=false;
+ pal.clear();art.clear();cnt=P.map(()=>0);unif=0;done=false;submitted=false;
+ target=targets[round-1];targetLab=lab(target);paintChip(target);$('tName').textContent=names[round-1]||'參考色';
+ $('res').innerHTML='';qPal();qArt();ui();
+ $('timer').textContent=lg.timeLimit?Math.round(lg.timeLimit/1000):'∞';
+ $('timerBox').classList.remove('low');
+ $('turnCap').textContent=`第 ${round}／${R} 筆 · ${names[round-1]||'參考色'}（${lg.turn+1}／${lg.players.length}）`;
+ $('turnTitle').innerHTML=`<span class="pdot" style="display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:8px;background:${SEAT_C[p.seat%4]}"></span>輪到「${esc(p.name)}」`;
+ $('turnSub').textContent=`請把畫面交給 ${p.name}，準備好後按下開始調色。`;
+ $('turnBody').innerHTML='';
+ $('turnGo').textContent='準備好了，開始調色';
+ $('turnOv').classList.add('on');
+ renderLocalVs();
+}
+function showLocalRoundSummary(){
+ const lg=localGame;lg.paused=true;lg.summary=true;
+ const sw=c=>arr(c)?rgb(arr(c)):'#eee';
+ const rows=lg.players.map(p=>{
+  const r=p.res['r'+round]||{s:0,c:null};
+  return{seat:p.seat,name:p.name,s:r.s||0,c:r.c,tot:sumRes(p)};
+ }).sort((a,b)=>b.s-a.s||b.tot-a.tot||a.seat-b.seat);
+ const topS=rows[0]?rows[0].s:0;
+ sVersus(topS>=60);
+ $('turnCap').textContent=`第 ${round}／${R} 筆結果`;
+ $('turnTitle').textContent=names[round-1]||'本筆結果';
+ $('turnSub').textContent=`本筆最高：${rows.filter(x=>x.s===topS).map(x=>x.name).join('、')}（${topS} 分）`;
+ $('turnBody').innerHTML=`<div class="turn-sw"><i style="background:${rgb(targets[round-1])}"></i><b>參考色：${esc(names[round-1]||'')}</b></div>`
+  +`<ol class="turn-list">${rows.map(x=>`<li class="${x.s===topS?'best':''}"><i class="tsw" style="background:${sw(x.c)}"></i><i class="pdot" style="background:${SEAT_C[x.seat%4]}"></i><span class="tn">${esc(x.name)}</span><div class="tsc"><b>${x.s}</b><small>總分 ${x.tot}</small></div></li>`).join('')}</ol>`;
+ $('turnGo').textContent=round<R?`進入第 ${round+1}／${R} 筆`:'揭曉最終排名與作品';
+ $('turnOv').classList.add('on');
+ renderLocalVs();
+}
+function onTurnGo(){
+ if(!localGame)return;
+ sClick();
+ if(localGame.summary){
+  $('turnOv').classList.remove('on');
+  if(round<R){round++;localGame.turn=0;showLocalHandoff()}
+  else showFinalMulti(localGame.players.map(p=>({...p,online:true})),'local');
+  return;
+ }
+ $('turnOv').classList.remove('on');
+ const p=localGame.players[localGame.turn];
+ art.load(p.artSnap);drawArt();
+ localGame.paused=false;localGame.turnStart=Date.now();
+ begin();renderLocalVs();
+}
+
+/* ---------- online PK (Firebase Realtime Database, 2–4 players) ---------- */
 const ROUND_MS=90000;
-let joinedSnd=false,finalSnd=false,lastTick=-1;
-let fdb=null,off=0,ref=null,room=null,cur=0,curSeed=null,shown={},roundStart=0;
+let prevOnline=0,finalSnd=false,lastTick=-1,startTimer=0,roundTimer=0,onDiscMode='';
+let fdb=null,off=0,ref=null,room=null,roomCode='',cur=0,curSeed=null,shown={},roundStart=0;
 const uid=(()=>{let u;try{u=sessionStorage.getItem('oilUid')}catch(e){}if(!u){u='u'+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('oilUid',u)}catch(e){}}return u})();
 /* the online parts load in the background, so the page and solo play never wait for them */
 let fbState='loading';
@@ -739,7 +1009,7 @@ const fbReady=new Promise(res=>{
  load(B+'firebase-app-compat.js').then(()=>load(B+'firebase-database-compat.js')).then(()=>{
   try{firebase.initializeApp(FIREBASE_CONFIG);fdb=firebase.database();fdb.goOffline();fin(true)}catch(e){fdb=null;fin(false)}}).catch(()=>fin(false));
 });
-const NONET='目前連不上對戰伺服器（可能是網路限制或線上人數太多），可以先玩「單人練習」';
+const NONET='目前連不上對戰伺服器（可能是網路限制或線上人數太多），可以先玩「單人練習」或「同機多人」';
 async function needNet(){if(fdb)return true;lobErr('連線中，請稍候…');const ok_=await fbReady;if(!ok_){lobErr(NONET);return false}lobErr('');return true}
 /* connect only while something needs the server; free plan allows 100 at once */
 let netN=0,netT=0;
@@ -750,11 +1020,24 @@ const tmo=(p,ms=8000)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new
 const TS=()=>firebase.database.ServerValue.TIMESTAMP,now=()=>Date.now()+off;
 const arr=c=>c&&typeof c==='object'&&c[0]!=null?[+c[0],+c[1],+c[2]]:null;
 const sumRes=p=>Object.values((p&&p.res)||{}).reduce((a,r)=>a+((r&&r.s)||0),0);
+function roomPlayers(D){
+ const ps=(D&&D.players)||{};
+ return Object.keys(ps).map(id=>({id,...ps[id],online:ps[id].online!==false}))
+  .sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0)||a.id.localeCompare(b.id))
+  .map((p,i)=>({...p,seat:i}));
+}
 function pushDrops(){if(mode==='pk'&&ref)ref.child(`players/${uid}/drops`).set(drops())}
-const lobErr=t=>{$('lobErr').textContent=t||''};
+const lobErr=(t,info)=>{const el=$('lobErr');el.classList.toggle('info',!!info);el.textContent=t||''};
 function getNick(){const n=$('nick').value.trim();if(!n){lobErr('先輸入暱稱');$('nick').focus();return null}try{localStorage.setItem('oilNick',n)}catch(e){}return n.slice(0,10)}
 function showLobby(wait){$('lobby').classList.add('on');$('lobMain').hidden=!!wait;$('lobWait').hidden=!wait;
- $('cfgNote').hidden=true;lobErr('')}
+ $('cfgNote').hidden=fbState!=='off';lobErr('')}
+function setSelMax(n){
+ selMax=clamp(+n||4,2,4);
+ try{localStorage.setItem('oilMaxP',selMax)}catch(e){}
+ $('sizeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===selMax));
+ $('match').textContent=`線上配對 · 隨機找 ${selMax} 人`;
+ $('create').textContent=`建立 ${selMax} 人房間`;
+}
 
 /* ---------- nickname (unique) + leaderboard ---------- */
 const devId=(()=>{let d;try{d=localStorage.getItem('oilDev')}catch(e){}if(!d){d='d'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{localStorage.setItem('oilDev',d)}catch(e){}}return d})();
@@ -790,7 +1073,7 @@ function openLB(){
  if(!fdb){$('lbMsg').textContent='連線中，請稍候…';fbReady.then(ok_=>{if(!$('lbov').classList.contains('on'))return;if(ok_)openLB();else $('lbMsg').textContent='目前連不上排行榜伺服器（可能是網路限制），請稍後再試。'});return}
  $('lbMsg').textContent='讀取中…';setTimeout(()=>{if($('lbMsg').textContent==='讀取中…'&&$('lbov').classList.contains('on'))$('lbMsg').textContent='目前同時在線的人太多，排行榜暫時讀不到，請稍後再試。'},8000);
  $('tabDay').classList.toggle('on',lbTab==='day');$('tabAll').classList.toggle('on',lbTab!=='day');
- $('lbCap').textContent=lbTab==='day'?'今天（台灣時間 0 點起）每個人的最高分 · 滿分 500':'每個人的最高分 · 單人和雙人都算 · 滿分 500';
+ $('lbCap').textContent=lbTab==='day'?'今天（台灣時間 0 點起）每個人的最高分 · 滿分 500':'每個人的最高分 · 單人和多人對戰都算 · 滿分 500';
  if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref(lbTab==='day'?'lbd/'+dayKey():'lb');
  lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number'&&v.best>0)arr.push(v)});
   arr.sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
@@ -804,116 +1087,342 @@ $('lbMe').onclick=()=>{const el=$('lbList').querySelector('li.me');if(el){sClick
 function closeLB(){sClick();$('lbov').classList.remove('on');if(lbQ){lbQ.off();lbQ=null;netDown()}}
 
 async function newCode(){let c,tries=0;do{c=String(1000+Math.floor(Math.random()*9000));tries++}while((await tmo(fdb.ref('rooms/'+c).get())).exists()&&tries<8);return c}
-async function makeRoom(c,name,mm){await tmo(fdb.ref('rooms/'+c).set({host:uid,seed:Math.random()*1e9|0,state:'waiting',round:0,created:TS(),mm:!!mm,players:{[uid]:{name,online:true,drops:0}}}))}
+async function makeRoom(c,name,mm,maxP){
+ await tmo(fdb.ref('rooms/'+c).set({
+  host:uid,seed:Math.random()*1e9|0,state:'waiting',round:0,maxPlayers:clamp(+maxP||4,2,4),
+  created:TS(),mm:!!mm,players:{[uid]:{name,online:true,drops:0,joinedAt:TS()}}
+ }));
+}
 async function createRoom(){
  if(!await needNet())return;
  const name=await getNickChecked();if(!name)return;lobErr('建立中…');
- netUp();try{const c=await newCode();await makeRoom(c,name,false);mmOn=false;enter(c)}catch(e){lobErr(NONET)}finally{netDown()}
+ netUp();try{const c=await newCode();await makeRoom(c,name,false,selMax);mmOn=false;enter(c)}catch(e){lobErr(NONET)}finally{netDown()}
 }
-/* ---------- online matchmaking: one shared "waiting" slot, claimed with a transaction ---------- */
-let mmOn=false,mmTimer=0,mmT0=0;
+/* ---------- online matchmaking (2P uses mm/waiting; 3–4P use mm/waiting3 & mm/waiting4) ---------- */
+let mmOn=false,mmTimer=0,mmT0=0,mmPath='mm/waiting',mmCode='';
 async function matchRoom(){
  if(!await needNet())return;
- const name=await getNickChecked();if(!name)return;lobErr('配對中…');
+ const name=await getNickChecked();if(!name)return;
+ const targetP=selMax,qPath=targetP===2?'mm/waiting':'mm/waiting'+targetP;
+ lobErr(`正在配對 ${targetP} 人局…`);
  netUp();
  try{
-  const myCode=await newCode();let took=null;
-  const res=await tmo(fdb.ref('mm/waiting').transaction(cur=>{took=null;const now_=Date.now()+off;
-   if(cur&&cur.uid!==uid&&now_-(cur.at||0)<30000&&cur.name&&nameKey(cur.name)!==nameKey(name)){took=cur;return null}
-   return{uid,name,code:myCode,at:now_}}),9000);
+  const myCode=await newCode();let took=null,fullNow=false;
+  const res=await tmo(fdb.ref(qPath).transaction(cur=>{
+   took=null;fullNow=false;const now_=Date.now()+off;
+   if(targetP===2){
+    if(cur&&cur.uid!==uid&&now_-(cur.at||0)<30000&&cur.name&&nameKey(cur.name)!==nameKey(name)){took=cur;fullNow=true;return null}
+    return{uid,name,code:myCode,at:now_};
+   }
+   if(cur&&cur.code&&now_-(cur.at||0)<45000){
+    const mems=cur.members||{};
+    const cnt_=Object.keys(mems).length;
+    const dup=Object.values(mems).some(k=>k===nameKey(name));
+    if(cnt_<targetP&&!mems[uid]&&!dup){
+     took=cur;
+     if(cnt_+1>=targetP){fullNow=true;return null}
+     return{...cur,at:now_,members:{...mems,[uid]:nameKey(name)}};
+    }
+   }
+   return{uid,code:myCode,at:now_,max:targetP,members:{[uid]:nameKey(name)}};
+  }),9000);
   if(!res.committed)throw new Error('no');
   if(took){
-   // join the waiting player's room (it may take a moment to appear)
-   for(let i=0;i<8;i++){const snap=await tmo(fdb.ref('rooms/'+took.code).get());if(snap.exists()){
-     await tmo(fdb.ref(`rooms/${took.code}/players/${uid}`).update({name,online:true,drops:0}));mmOn=false;enter(took.code);lobErr('');return}
-    await new Promise(r_=>setTimeout(r_,400))}
-   lobErr('剛剛配到的對手離開了，再按一次試試');return}
-  await makeRoom(myCode,name,true);mmOn=true;mmT0=Date.now();enter(myCode);
-  clearInterval(mmTimer);mmTimer=setInterval(()=>{
-   if(!mmOn||!ref){clearInterval(mmTimer);return}
-   const sec=Math.round((Date.now()-mmT0)/1000);if(!(room&&room.players&&Object.keys(room.players).length>1))$('waitMsg').textContent=`正在幫你找對手… 已等 ${sec} 秒`;
-   if(sec%10===0)fdb.ref('mm/waiting').transaction(cur=>cur&&cur.uid===uid?{...cur,at:Date.now()+off}:undefined);
-  },1000);
- }catch(e){lobErr(NONET)}finally{netDown()}
+   for(let i=0;i<8;i++){
+    const snap=await tmo(fdb.ref('rooms/'+took.code).get());
+    if(snap.exists()){
+     const D=snap.val();
+     const onlineN=Object.keys(D.players||{}).filter(k=>k!==uid&&D.players[k].online!==false).length;
+     if(D.state==='waiting'&&onlineN<targetP){
+      await tmo(fdb.ref(`rooms/${took.code}/players/${uid}`).update({name,online:true,drops:0,joinedAt:TS()}));
+      mmOn=!fullNow;mmPath=qPath;mmCode=took.code;mmT0=Date.now();
+      enter(took.code);startMmHeartbeat();lobErr('');return;
+     }
+     break;
+    }
+    await new Promise(r_=>setTimeout(r_,400));
+   }
+   lobErr('剛剛配到的房間已開始或關閉，再按一次試試');return;
+  }
+  await makeRoom(myCode,name,true,targetP);
+  mmOn=true;mmPath=qPath;mmCode=myCode;mmT0=Date.now();
+  enter(myCode);startMmHeartbeat();
+ }catch(e){
+  const msg=String(e&&(e.code||e.message)||'');
+  if(/permission/i.test(msg)&&targetP>2)lobErr(`目前伺服器不支援 ${targetP} 人隨機配對，請改用「建立房間」分享房號給朋友`);
+  else lobErr(NONET);
+ }finally{netDown()}
 }
-function mmCancel(){if(!mmOn)return;mmOn=false;clearInterval(mmTimer);if(fdb)fdb.ref('mm/waiting').transaction(cur=>cur&&cur.uid===uid?null:undefined)}
+function startMmHeartbeat(){
+ clearInterval(mmTimer);if(!mmOn)return;
+ mmTimer=setInterval(()=>{
+  if(!mmOn||!ref){clearInterval(mmTimer);return}
+  const sec=Math.round((Date.now()-mmT0)/1000);
+  const maxP=clamp(+(room&&room.maxPlayers)||selMax,2,4);
+  const cnt_=room?roomPlayers(room).filter(p=>p.online).length:1;
+  if(room&&room.state==='waiting'&&cnt_<maxP&&!room.starting){
+   $('waitMsg').textContent=`配對中（${cnt_}／${maxP} 人）… 已等 ${sec} 秒${cnt_>=2&&room.host===uid?' · 房主可直接開局':''}`;
+  }
+  if(sec>0&&sec%10===0&&fdb){
+   fdb.ref(mmPath).transaction(cur=>{
+    if(!cur)return undefined;
+    if(mmPath==='mm/waiting')return cur.uid===uid?{...cur,at:Date.now()+off}:undefined;
+    return cur.code===mmCode&&cur.members&&cur.members[uid]?{...cur,at:Date.now()+off}:undefined;
+   });
+  }
+ },1000);
+}
+function mmCancel(clearWhole=false){
+ if(!mmOn&&!clearWhole)return;
+ const p=mmPath,c=mmCode;
+ mmOn=false;clearInterval(mmTimer);
+ if(!fdb||!p)return;
+ fdb.ref(p).transaction(cur=>{
+  if(!cur)return undefined;
+  if(p==='mm/waiting')return(cur.uid===uid||cur.code===c)?null:undefined;
+  if(cur.code!==c)return undefined;
+  if(clearWhole)return null;
+  const mems={...(cur.members||{})};delete mems[uid];
+  const left=Object.keys(mems);
+  if(!left.length)return null;
+  return{...cur,uid:cur.uid===uid?left[0]:cur.uid,members:mems};
+ });
+}
 async function joinRoom(){
  if(!await needNet())return;
  const name=await getNickChecked();if(!name)return;const c=$('code').value.trim();if(!/^\d{4}$/.test(c)){lobErr('房號是 4 位數字');return}
  lobErr('加入中…');
- netUp();try{const snap=await tmo(fdb.ref('rooms/'+c).get());if(!snap.exists()){lobErr('找不到這個房間');return}
-  const D=snap.val(),ids=Object.keys(D.players||{}).filter(k=>k!==uid&&D.players[k].online!==false);
-  if(ids.length>=2){lobErr('這個房間已經滿了');return}
-  await tmo(fdb.ref(`rooms/${c}/players/${uid}`).update({name,online:true,drops:0}));enter(c)}catch(e){lobErr(NONET)}finally{netDown()}
+ netUp();try{
+  const snap=await tmo(fdb.ref('rooms/'+c).get());if(!snap.exists()){lobErr('找不到這個房間');return}
+  const D=snap.val(),maxP=clamp(+(D.maxPlayers)||2,2,4),already=!!(D.players&&D.players[uid]);
+  if(D.state!=='waiting'&&!already){lobErr('這個房間已經開始對戰了');return}
+  const ids=Object.keys(D.players||{}).filter(k=>k!==uid&&D.players[k].online!==false);
+  if(!already&&ids.length>=maxP){lobErr(`這個房間已經滿了（${maxP}／${maxP} 人）`);return}
+  await tmo(fdb.ref(`rooms/${c}/players/${uid}`).update({name,online:true,drops:0,joinedAt:already?(D.players[uid].joinedAt||TS()):TS()}));
+  mmOn=false;enter(c);
+ }catch(e){lobErr(NONET)}finally{netDown()}
+}
+function setOnDisconnect(kind){
+ if(!ref||onDiscMode===kind)return;
+ onDiscMode=kind;
+ const pRef=ref.child(`players/${uid}`);
+ pRef.onDisconnect().cancel().then(()=>{
+  if(!ref||onDiscMode!==kind)return;
+  if(kind==='wait')pRef.onDisconnect().remove();
+  else pRef.child('online').onDisconnect().set(false);
+ }).catch(()=>{});
 }
 function enter(c){
  if(!inRoom){inRoom=true;netUp();fdb.ref('.info/serverTimeOffset').once('value',x=>off=x.val()||0)}
- joinedSnd=false;ref=fdb.ref('rooms/'+c);cur=0;curSeed=null;shown={};
- ref.child(`players/${uid}/online`).onDisconnect().set(false);
- $('codeBig').textContent=c;$('codeBig').hidden=$('codeCap').hidden=mmOn;$('seek').hidden=!mmOn;$('leave1').textContent=mmOn?'取消配對':'離開房間';
- $('waitMsg').textContent=mmOn?'正在幫你找對手…':'把房號告訴朋友，等對方加入…';showLobby(true);
+ prevOnline=0;onDiscMode='';clearTimeout(startTimer);clearTimeout(roundTimer);
+ roomCode=c;ref=fdb.ref('rooms/'+c);cur=0;curSeed=null;shown={};
+ setOnDisconnect('wait');
+ $('codeBig').textContent=c;$('codeBig').hidden=$('codeCap').hidden=$('copyRow').hidden=mmOn;
+ $('seek').hidden=!mmOn;$('startNow').hidden=true;
+ $('leave1').textContent=mmOn?'取消配對':'離開房間';
+ $('waitPlayers').innerHTML='';
+ $('waitMsg').textContent=mmOn?'正在幫你找對手…':'把房號告訴朋友，等待加入…';
+ showLobby(true);
  ref.on('value',x=>onRoom(x.val()));
 }
+function startRoomNow(){
+ if(!ref||!room||room.state!=='waiting'||room.host!==uid||room.starting)return;
+ const online=roomPlayers(room).filter(p=>p.online);
+ if(online.length<2)return;
+ sClick();mmCancel(true);
+ ref.update({starting:true});
+ clearTimeout(startTimer);
+ startTimer=setTimeout(()=>ref&&ref.update({state:'playing',round:1,roundStart:TS()}),900);
+}
 function leave(){
+ clearTimeout(startTimer);clearTimeout(roundTimer);
  mmCancel();
- if(ref){ref.off();ref.child(`players/${uid}/online`).set(false);ref=null}
+ if(ref){
+  const r_=ref,wasWait=room&&room.state==='waiting',wasHost=room&&room.host===uid;
+  const others=wasWait?roomPlayers(room).filter(p=>p.online&&p.id!==uid):[];
+  r_.off();r_.child(`players/${uid}`).onDisconnect().cancel().catch(()=>{});
+  if(wasWait){
+   r_.child(`players/${uid}`).remove();
+   if(wasHost&&others.length)r_.child('host').set(others[0].id);
+  }else{
+   r_.child(`players/${uid}/online`).set(false);
+  }
+  ref=null;
+ }
  if(inRoom){inRoom=false;netDown()}
- room=null;mode='solo';document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;$('pkov').classList.remove('on');showLobby(false);
+ onDiscMode='';room=null;roomCode='';localGame=null;mode='solo';
+ document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;
+ ['pkov','localOv','turnOv'].forEach(k=>$(k).classList.remove('on'));
+ showLobby(false);
+}
+function renderWaitSlots(online,hostId,maxP){
+ let html='';
+ for(let i=0;i<maxP;i++){
+  const p=online[i];
+  if(p){
+   const badges=(p.id===hostId?'<span class="badge host">房主</span>':'')+(p.id===uid?'<span class="badge">你</span>':'');
+   html+=`<li><span class="seat" style="background:${SEAT_C[i%4]}">${i+1}</span><span class="wn">${esc(p.name||'玩家')}</span>${badges}</li>`;
+  }else{
+   html+=`<li class="empty"><span class="seat">${i+1}</span><span>等待玩家加入…</span></li>`;
+  }
+ }
+ $('waitPlayers').innerHTML=html;
 }
 function onRoom(D){
  if(!D||!ref)return;room=D;
- const ps=D.players||{},me=ps[uid]||{},oid=Object.keys(ps).find(k=>k!==uid),op=oid?ps[oid]:null,opOn=op&&op.online!==false;
+ const all=roomPlayers(D),online=all.filter(p=>p.online),me=all.find(p=>p.id===uid)||{id:uid,name:myName||'你',res:{},seat:0,online:true};
+ const maxP=clamp(+(D.maxPlayers)||2,2,4);
  if(D.state==='waiting'){
-  if(opOn&&!joinedSnd){joinedSnd=true;sJoin()}
-  if(opOn&&mmOn){mmOn=false;clearInterval(mmTimer)}
-  if(opOn||!D.mm)$('waitMsg').textContent=opOn?(D.mm?`配對成功！對手：${op.name||'對手'}，即將開始…`:`${op.name||'對手'} 已加入，即將開始…`):'把房號告訴朋友，等對方加入…';
-  if(opOn&&D.host===uid&&!D.starting){ref.update({starting:true});setTimeout(()=>ref&&ref.update({state:'playing',round:1,roundStart:TS()}),1600)}
-  return}
+  setOnDisconnect('wait');
+  // host migration if original host disconnected
+  const hostLive=D.host&&D.players&&D.players[D.host]&&D.players[D.host].online!==false;
+  if(!hostLive&&online.length&&online[0].id===uid){
+   ref.child('host').transaction(h=>(!h||!D.players||!D.players[h]||D.players[h].online===false)?uid:h);
+  }
+  if(online.length>prevOnline&&prevOnline>0)sJoin();
+  prevOnline=online.length;
+  if(online.length>=maxP&&mmOn)mmCancel(true);
+  renderWaitSlots(online,D.host,maxP);
+  const isHost=D.host===uid;
+  $('startNow').hidden=!(isHost&&!D.starting&&online.length>=2&&online.length<maxP);
+  if(!$('startNow').hidden)$('startNow').textContent=`立即開始（目前 ${online.length} 人）`;
+  if(D.starting){
+   $('waitMsg').textContent=online.length>=maxP?'全員到齊！即將開始對戰…':`已開始（${online.length} 人），即將進入第 1 筆…`;
+   if(isHost&&!startTimer){startTimer=setTimeout(()=>ref&&ref.update({state:'playing',round:1,roundStart:TS()}),900)}
+  }else if(online.length>=maxP){
+   $('waitMsg').textContent=`全員到齊（${online.length}／${maxP} 人）！即將開始…`;
+   if(isHost){
+    mmCancel(true);ref.update({starting:true});
+    clearTimeout(startTimer);
+    startTimer=setTimeout(()=>ref&&ref.update({state:'playing',round:1,roundStart:TS()}),1600);
+   }
+  }else if(!D.mm){
+   $('waitMsg').textContent=online.length>=2
+    ?`目前 ${online.length}／${maxP} 人，可繼續等朋友或${isHost?'按下方立即開始':'等待房主開始'}`
+    :`把房號告訴朋友（最多 ${maxP} 人），等待加入…`;
+  }
+  return;
+ }
+ setOnDisconnect('play');
+ clearTimeout(startTimer);startTimer=0;
  if(D.state==='playing'&&D.round&&(D.seed!==curSeed||D.round!==cur)){
+  clearTimeout(roundTimer);roundTimer=0;
   mode='pk';document.body.classList.add('pk');$('vs').hidden=false;$('bestBox').hidden=true;
-  if(D.seed!==curSeed||D.round===1){curSeed=D.seed;shown={};finalSnd=false;cur=1;newGame(D.seed)}
+  if(D.seed!==curSeed){curSeed=D.seed;shown={};finalSnd=false;cur=D.round;newGame(D.seed,D.round)}
   else{cur=D.round;round=D.round;begin()}
+  const prevRes=me.res&&me.res['r'+cur];
+  if(prevRes){done=true;submitted=true;const sw_=arr(prevRes.c)?rgb(arr(prevRes.c)):'#eee';$('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${sw_}"></i></div><div class="pct">${prevRes.s||0}</div><p id="waitSub">已下筆　等待其他玩家下筆…</p>`;ui()}
  }
  if(D.round===cur&&D.roundStart)roundStart=D.roundStart;
- $('vsMeN').textContent=me.name||'你';$('vsMeS').textContent=sumRes(me);
- $('vsOpN').textContent=op?op.name:'對手';$('vsOpS').textContent=sumRes(op);
- const ores=op&&op.res&&op.res['r'+cur],mres=me.res&&me.res['r'+cur];
- $('vsOpSt').textContent=!opOn?'已離線':ores?'已下筆':`調色中 · ${op.drops||0} 滴`;
- if(D.state==='playing'&&mres&&ores&&done&&!shown[cur]){
-  shown[cur]=true;const r=cur,ms=mres.s,os=ores.s;sVersus(ms>=os);
-  const sw=c=>arr(c)?rgb(arr(c)):'#eee';
-  $('res').innerHTML=`<div class="pair"><i style="background:${rgb(target)}"></i><i style="background:${sw(mres.c)}"></i><i style="background:${sw(ores.c)}"></i></div><div class="pct">${ms}<span style="font-size:18px;color:var(--mut)"> : ${os}</span></div><p>${ms>os?'這一筆你贏了':ms<os?'這一筆對手贏了':'這一筆平手'}　${r<R?'下一筆即將開始…':'正在完成作品…'}</p>`;
-  setTimeout(()=>{if(!ref||cur!==r)return;
-   if(r<R)ref.child('round').transaction(v=>v===r?r+1:v,(e,ok)=>{if(ok)ref.update({roundStart:TS()})});
-   else ref.update({state:'done'})},3800);
+ renderVs(all.map(p=>{
+  const pres=p.res&&p.res['r'+cur];
+  return{
+   seat:p.seat,name:p.name||'玩家',score:sumRes(p),online:p.online,submitted:!!pres,
+   isMe:p.id===uid,isActive:false,tag:p.id===uid?'你':'',
+   status:!p.online?'已離線':pres?'✓ 已下筆':`${p.drops||0} 滴`
+  };
+ }));
+ const mres=me.res&&me.res['r'+cur];
+ const doneOnline=online.filter(p=>p.res&&p.res['r'+cur]).length;
+ if(D.state==='playing'&&done&&!shown[cur]){
+  const ws=$('waitSub');
+  if(ws)ws.textContent=`${mres&&mres.c?'已下筆':'時間到，調色盤是空的'}　等待其他玩家（${doneOnline}／${online.length} 已完成）…`;
  }
- if(D.state==='done')showFinal(me,op);
+ const allDone=online.length>0&&online.every(p=>p.res&&p.res['r'+cur]);
+ if(D.state==='playing'&&mres&&allDone&&done&&!shown[cur]){
+  shown[cur]=true;const r=cur,seedSnap=curSeed;
+  const sw=c=>arr(c)?rgb(arr(c)):'#eee';
+  const rList=all.map(p=>{const pr=p.res&&p.res['r'+r];return{id:p.id,name:p.name||'玩家',s:pr?pr.s:0,c:pr?pr.c:null,isMe:p.id===uid}}).sort((a,b)=>b.s-a.s);
+  const topS=rList[0]?rList[0].s:0,winners=rList.filter(x=>x.s===topS),myItem=rList.find(x=>x.isMe),myWon=myItem&&myItem.s===topS;
+  sVersus(myWon);
+  const head=myWon?(winners.length>1?`這一筆並列第一（${topS} 分）`:`這一筆你最高分（${topS} 分）`):`這一筆 ${winners.map(x=>esc(x.name)).join('、')} 最高（${topS} 分）`;
+  $('res').innerHTML=`<div class="mres"><div class="mres-chips"><span class="mc ref"><i style="background:${rgb(target)}"></i>參考</span>${rList.map(x=>`<span class="mc ${x.s===topS?'best':''} ${x.isMe?'me':''}"><i style="background:${sw(x.c)}"></i><em>${esc(x.name)}</em><b>${x.s}</b></span>`).join('')}</div><p>${head}　${r<R?'下一筆即將開始…':'正在完成作品…'}</p></div>`;
+  clearTimeout(roundTimer);
+  roundTimer=setTimeout(()=>{
+   if(!ref||cur!==r||curSeed!==seedSnap)return;
+   if(r<R)ref.child('round').transaction(v=>v===r?r+1:v,(e,ok)=>{if(ok)ref.update({roundStart:TS()})});
+   else ref.update({state:'done'});
+  },4000);
+ }
+ if(D.state==='done')showFinalMulti(all,'pk');
 }
-function showFinal(me,op){
- const a=sumRes(me),b=sumRes(op);if(!finalSnd){finalSnd=true;sFanfare(a>=b);$('pkLbNote').textContent=!(a>0)?'0 分不列入排行榜':myName?'送出分數到排行榜…':'';if(a>0)submitScore(a).then(x=>lbLine($('pkLbNote'),x,a))}
- $('pkT').textContent=a>b?'你贏了！':a<b?'對手獲勝':'平手';
- $('pkMeN').textContent=me.name||'你';$('pkMeS').textContent=a;$('pkOpN').textContent=op?op.name:'對手';$('pkOpS').textContent=b;
- $('pkMe').className=a>b?'win':'';$('pkOp').className=b>a?'win':'';
- let mi=me.img;if(!mi)try{mi=ACV.toDataURL('image/jpeg',.72)}catch(e){}
- $('pkMeImg').src=mi||'';const oi=op&&op.img;if(oi&&/^data:image\/(jpeg|png);base64,/.test(oi))$('pkOpImg').src=oi;else $('pkOpImg').removeAttribute('src');
+function showFinalMulti(players,src){
+ const ranked=rankPlayers(players),n=ranked.length,topScore=ranked[0]?ranked[0].score:0;
+ const winners=ranked.filter(p=>p.rank===1);
+ const me=src==='pk'?ranked.find(p=>p.id===uid):null;
+ const winNames=winners.map(p=>p.name||'玩家').join('、');
+ if(!finalSnd){
+  finalSnd=true;
+  if(src==='pk'){
+   const myS=me?me.score:0;
+   sFanfare(me&&me.rank===1);
+   $('pkLbNote').textContent=!(myS>0)?'0 分不列入排行榜':myName?'送出分數到排行榜…':'';
+   if(myS>0)submitScore(myS).then(x=>lbLine($('pkLbNote'),x,myS));
+  }else{
+   sFanfare(true);
+   $('pkLbNote').textContent='同機多人對戰不列入線上排行榜';
+  }
+ }
+ if(src==='pk'&&me){
+  $('pkT').textContent=me.rank===1?(winners.length>1?'並列第一！':'冠軍！你贏了'):`第 ${me.rank} 名 · ${winNames} 獲勝`;
+ }else{
+  $('pkT').textContent=winners.length>1?`並列第一：${winNames}`:`冠軍：${winNames}！`;
+ }
+ $('pkSub').textContent=`${n} 人對戰 · 五筆總分 · 滿分 500`;
+ const card=$('pkov').querySelector('.pk-wide');
+ card.classList.toggle('p2',n<=2);
+ const grid=$('pkGrid');
+ grid.className=`podium c${n}`;
+ grid.style.setProperty('--cols',n);
+ grid.innerHTML=ranked.map(p=>{
+  const isMe=src==='pk'&&p.id===uid;
+  const imgSrc=(p.img&&/^data:image\/(jpeg|png);base64,/.test(p.img))?p.img:(isMe?artThumb():'');
+  const dlLink=(src==='local'&&p.fullImg)?`<a class="pdl" download="${esc(p.name)}_油畫.png" href="${p.fullImg}">存圖</a>`:'';
+  return`<div class="pod ${p.rank===1?'win':''} ${isMe?'me':''}"><div class="pod-head"><span class="pod-rk r${p.rank}">#${p.rank}</span><i class="pdot" style="background:${SEAT_C[p.seat%4]}"></i><b>${esc(p.name||'玩家')}${isMe?'（你）':''}</b></div><div class="big">${p.score}</div>${imgSrc?`<img src="${imgSrc}" alt="${esc(p.name)}的作品">`:`<img alt="${esc(p.name)}的作品">`}${dlLink}</div>`;
+ }).join('');
  const sw=c=>arr(c)?rgb(arr(c)):'#eee';
- $('pkHist').innerHTML=targets.map((t,k)=>{const m=me.res&&me.res['r'+(k+1)],o=op&&op.res&&op.res['r'+(k+1)];
-  return`<div class="tri"><i><b style="background:${rgb(t)}"></b><b style="background:${sw(m&&m.c)}"></b><b style="background:${sw(o&&o.c)}"></b></i>${m?m.s:0} : ${o?o.s:0}</div>`}).join('');
+ $('pkHist').innerHTML=targets.map((t,k)=>{
+  const rScores=ranked.map(p=>{const pr=p.res&&p.res['r'+(k+1)];return pr?pr.s:0});
+  const bestR=Math.max(0,...rScores);
+  return`<div class="rcard"><div class="rcard-t"><span>#${k+1}</span><b>${esc(names[k]||'')}</b></div><div class="rref" style="background:${rgb(t)}" title="參考色"></div>${ranked.map(p=>{
+   const pr=p.res&&p.res['r'+(k+1)],sc=pr?pr.s:0,isMe=src==='pk'&&p.id===uid;
+   return`<div class="rrow ${sc===bestR&&bestR>0?'best':''} ${isMe?'me':''}"><i style="background:${sw(pr&&pr.c)}"></i><span>${esc(p.name||'玩家')}</span><b>${sc}</b></div>`;
+  }).join('')}</div>`;
+ }).join('');
+ if(src==='pk'&&myFullImg){$('pkDl').href=myFullImg;$('pkDl').hidden=false}else{$('pkDl').hidden=true}
  $('pkErr').textContent='';$('pkov').classList.add('on');
 }
 function rematch(){
- if(!ref||!room)return;const ps=room.players||{},oid=Object.keys(ps).find(k=>k!==uid);
- if(!oid||ps[oid].online===false){$('pkErr').textContent='對手已離開房間';return}
- const u={seed:Math.random()*1e9|0,state:'playing',round:1,roundStart:TS()};
- for(const k of [uid,oid]){u[`players/${k}/res`]=null;u[`players/${k}/img`]=null;u[`players/${k}/drops`]=0}
+ if(mode==='local'&&localGame){
+  startLocal(localGame.players.map(p=>p.name),Math.round(localGame.timeLimit/1000));
+  return;
+ }
+ if(!ref||!room)return;
+ const all=roomPlayers(room),live=all.filter(p=>p.online);
+ if(live.length<2){$('pkErr').textContent='其他玩家已離開房間，請回到主頁重新開始';return}
+ clearTimeout(roundTimer);roundTimer=0;
+ const u={seed:Math.random()*1e9|0,state:'playing',round:1,roundStart:TS(),starting:null};
+ if(!live.some(p=>p.id===room.host))u.host=uid;
+ for(const p of all){
+  if(p.online){u[`players/${p.id}/res`]=null;u[`players/${p.id}/img`]=null;u[`players/${p.id}/drops`]=0}
+  else u[`players/${p.id}`]=null;
+ }
  ref.update(u);
 }
 setInterval(()=>{
- if(mode!=='pk'||!room||room.state!=='playing'||!roundStart)return;
- const rem=Math.max(0,Math.ceil((ROUND_MS-(now()-roundStart))/1000));
- $('timer').textContent=rem;$('timerBox').classList.toggle('low',rem<=10);
- if(!done&&rem<=10&&rem>0&&rem!==lastTick){lastTick=rem;sTick(rem<=3)}
- if(rem<=0&&!submitted)submit();
+ if(mode==='pk'){
+  if(!room||room.state!=='playing'||!roundStart)return;
+  const rem=Math.max(0,Math.ceil((ROUND_MS-(now()-roundStart))/1000));
+  $('timer').textContent=rem;$('timerBox').classList.toggle('low',rem<=10);
+  if(!done&&rem<=10&&rem>0&&rem!==lastTick){lastTick=rem;sTick(rem<=3)}
+  if(rem<=0&&!submitted)submit();
+ }else if(mode==='local'&&localGame&&!localGame.paused){
+  if(!localGame.timeLimit){$('timer').textContent='∞';$('timerBox').classList.remove('low');return}
+  const rem=Math.max(0,Math.ceil((localGame.timeLimit-(Date.now()-localGame.turnStart))/1000));
+  $('timer').textContent=rem;$('timerBox').classList.toggle('low',rem<=10);
+  if(!done&&rem<=10&&rem>0&&rem!==lastTick){lastTick=rem;sTick(rem<=3)}
+  if(rem<=0&&!submitted)submit();
+ }
 },250);
 
 const lum=c=>(c[0]*.3+c[1]*.59+c[2]*.11);
@@ -939,6 +1448,12 @@ $('clear').onclick=()=>{sClear();pal.clear();cnt=P.map(()=>0);unif=0;qPal();ui()
 $('stir').onclick=()=>{sClick();autoStir()};
 $('go').onclick=()=>{
  if(mode==='solo'&&done){if(round<R){round++;begin()}else finish();return}
+ if(mode==='local'&&done&&localGame){
+  sClick();
+  if(localGame.turn<localGame.players.length-1){localGame.turn++;showLocalHandoff()}
+  else showLocalRoundSummary();
+  return;
+ }
  if(!done)submit();
 };
 function finish(){
@@ -956,11 +1471,40 @@ function finish(){
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 $('again').onclick=()=>{sClick();startSolo()};
-function goHome(){sClick();knifeHide();scrapeOff();$('ov').classList.remove('on');if(mode==='pk'||ref){leave();return}showLobby(false)}
+function goHome(){sClick();knifeHide();scrapeOff();['ov','localOv','turnOv'].forEach(k=>$(k).classList.remove('on'));if(mode==='pk'||ref){leave();return}if(mode==='local'){localGame=null;mode='solo';document.body.classList.remove('pk');$('vs').hidden=true;$('bestBox').hidden=false;$('pkov').classList.remove('on')}showLobby(false)}
+function copyText(txt,btn,doneLabel){
+ const okCb=()=>{const old=btn.textContent;btn.textContent=doneLabel;setTimeout(()=>btn.textContent=old,1600)};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(okCb).catch(()=>fallbackCopy(txt,okCb))}
+ else fallbackCopy(txt,okCb);
+}
+function fallbackCopy(txt,cb){
+ const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
+ try{document.execCommand('copy');cb()}catch(e){}ta.remove();
+}
 $('home1').onclick=goHome;$('homeBtn').onclick=goHome;
 $('tabDay').onclick=()=>{if(lbTab!=='day'){lbTab='day';openLB()}};$('tabAll').onclick=()=>{if(lbTab!=='all'){lbTab='all';openLB()}};
 $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbClose').onclick=closeLB;
 $('mute').onclick=()=>{setMute(!muted);if(!muted){audio();sClick()}};setMute(muted);
+$('sizeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){audio();sClick();setSelMax(+b.dataset.n)}});
+$('locSizeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sClick();locMax=+b.dataset.n;$('locSizeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderLocInputs()});
+$('locTimeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sClick();locTime=+b.dataset.t;$('locTimeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('localBtn').onclick=()=>{audio();sClick();openLocalSetup()};
+$('locBack').onclick=()=>{sClick();$('localOv').classList.remove('on');$('lobby').classList.add('on')};
+$('locStart').onclick=()=>{
+ audio();sClick();
+ const vals=[...$('locNames').querySelectorAll('input')].map((el,i)=>el.value.trim().slice(0,10)||`玩家 ${i+1}`);
+ const keys=vals.map(nameKey);
+ if(new Set(keys).size!==keys.length){$('locErr').textContent='每位玩家的暱稱請不要重複';return}
+ $('locErr').textContent='';startLocal(vals,locTime);
+};
+$('turnGo').onclick=onTurnGo;
+$('startNow').onclick=startRoomNow;
+$('copyCode').onclick=()=>{sClick();if(roomCode)copyText(roomCode,$('copyCode'),'已複製房號！')};
+$('copyLink').onclick=()=>{
+ sClick();if(!roomCode)return;
+ const url=/^https?:/.test(location.protocol)?`${location.origin}${location.pathname}?room=${roomCode}`:roomCode;
+ copyText(url,$('copyLink'),/^https?:/.test(location.protocol)?'已複製連結！':'已複製房號！');
+};
 $('solo').onclick=async()=>{audio();sClick();
  const raw=$('nick').value.trim().replace(/\s+/g,' ');if(!raw){lobErr('先輸入暱稱');$('nick').focus();return}
  const n=raw.slice(0,10);
@@ -975,14 +1519,16 @@ $('solo').onclick=async()=>{audio();sClick();
 $('match').onclick=()=>{audio();sClick();matchRoom()};
 $('create').onclick=()=>{audio();sClick();createRoom()};
 $('join').onclick=()=>{audio();sClick();joinRoom()};
-$('dl').addEventListener('click',sClick);
+$('dl').addEventListener('click',sClick);$('pkDl').addEventListener('click',sClick);
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
 $('leave1').onclick=()=>{sClick();leave()};
 $('pkLeave').onclick=goHome;
 $('pkAgain').onclick=()=>{sClick();rematch()};
 try{$('nick').value=localStorage.getItem('oilNick')||''}catch(e){}
+setSelMax(selMax);
 mode='solo';targets=genAll(Math.random()*1e9|0);round=1;total=0;hist=[];begin();
 showLobby(false);
+try{const rm=new URLSearchParams(location.search).get('room');if(rm&&/^\d{4}$/.test(rm)){$('code').value=rm;lobErr(`已帶入邀請房號 ${rm}，輸入暱稱後按「加入」即可進房`,true)}}catch(e){}
 }
 </script>
 </body>
