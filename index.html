@@ -290,11 +290,15 @@ body.pk .stats{display:none}
 #lbList li.me .n::after{content:"（你）";font:400 12px "Noto Sans TC";color:var(--mut)}
 .btns.one{grid-template-columns:1fr}
 .lbbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--mut);min-height:30px}
+.lbtabs{display:flex;gap:4px;margin:14px auto 0;padding:4px;background:var(--soft);border-radius:999px;width:max-content}
+.lbtabs button{border:0;background:none;border-radius:999px;padding:7px 20px;font:600 14px "Noto Serif TC",serif;color:var(--mut)}
+.lbtabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .lbbar button{border:0;background:var(--soft);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--ink)}
 </style>
 <div class="ov" id="lbov"><div class="card lbc">
   <h2>排行榜</h2>
-  <div class="cap">每個人的最高分 · 單人和雙人都算 · 滿分 500</div>
+  <div class="cap" id="lbCap">每個人的最高分 · 單人和雙人都算 · 滿分 500</div>
+  <div class="lbtabs"><button id="tabDay" class="on">今日</button><button id="tabAll">總榜</button></div>
   <div class="lbbar"><span id="lbCount"></span><button id="lbMe" hidden>跳到我的名次</button></div>
   <ol id="lbList"></ol>
   <p class="note" id="lbMsg"></p>
@@ -768,24 +772,32 @@ async function getNickChecked(){
  netBusy=r_===null;
  lobErr('');try{localStorage.setItem('oilNick',n)}catch(e){}return n}
 let netBusy=false;
+function dayKey(){return new Date(Date.now()+8*36e5).toISOString().slice(0,10).replace(/-/g,'')}
+const lbUpd=score=>c=>c?{name:myName,best:Math.max(c.best||0,score),games:(c.games||0)+1,at:c.best>=score?c.at:Date.now()}:{name:myName,best:score,games:1,at:Date.now()};
+async function rankIn(path,k){const me=(await tmo(fdb.ref(path+'/'+k).get())).val();const above=await tmo(fdb.ref(path).orderByChild('best').startAt(me.best+1).get());let n=0;above.forEach(()=>{n++});return{best:me.best,rank:n+1}}
 async function submitScore(score){
- if(!fdb||!myName||!(score>0))return null;const k=nameKey(myName);
- netUp();try{await tmo(fdb.ref('lb/'+k).transaction(c=>c?{name:myName,best:Math.max(c.best||0,score),games:(c.games||0)+1,at:c.best>=score?c.at:Date.now()}:{name:myName,best:score,games:1,at:Date.now()}),10000);
-  const me=(await tmo(fdb.ref('lb/'+k).get())).val();const above=(await tmo(fdb.ref('lb').orderByChild('best').startAt(me.best+1).get()));
-  let n=0;above.forEach(()=>{n++});return{best:me.best,rank:n+1,newBest:score>=me.best}}catch(e){return null}finally{netDown()}}
-function lbLine(el,r_,score){el.textContent=r_?(r_.newBest&&score===r_.best?`這局 ${score} 分，刷新你的最高分！排行榜第 ${r_.rank} 名`:`這局 ${score} 分 · 你的最高分 ${r_.best}，排行榜第 ${r_.rank} 名`):''}
+ if(!fdb||!myName||!(score>0))return null;const k=nameKey(myName),dp='lbd/'+dayKey();
+ netUp();try{await tmo(Promise.all([fdb.ref('lb/'+k).transaction(lbUpd(score)),fdb.ref(dp+'/'+k).transaction(lbUpd(score))]),10000);
+  const [a,d]=await Promise.all([rankIn('lb',k),rankIn(dp,k).catch(()=>null)]);
+  return{best:a.best,rank:a.rank,newBest:score>=a.best,day:d}}catch(e){return null}finally{netDown()}}
+function lbLine(el,r_,score){if(!r_){el.textContent='';return}
+ const day=r_.day?`今日第 ${r_.day.rank} 名 · `:'';
+ el.textContent=r_.newBest&&score===r_.best?`這局 ${score} 分，刷新你的最高分！${day}總榜第 ${r_.rank} 名`:`這局 ${score} 分 · ${day}總榜第 ${r_.rank} 名（最高 ${r_.best}）`}
+let lbTab='day';
 let lbQ=null;
 function openLB(){
  audio();sClick();$('lbov').classList.add('on');$('lbList').innerHTML='';
  if(!fdb){$('lbMsg').textContent='連線中，請稍候…';fbReady.then(ok_=>{if(!$('lbov').classList.contains('on'))return;if(ok_)openLB();else $('lbMsg').textContent='目前連不上排行榜伺服器（可能是網路限制），請稍後再試。'});return}
  $('lbMsg').textContent='讀取中…';setTimeout(()=>{if($('lbMsg').textContent==='讀取中…'&&$('lbov').classList.contains('on'))$('lbMsg').textContent='目前同時在線的人太多，排行榜暫時讀不到，請稍後再試。'},8000);
- if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref('lb');
+ $('tabDay').classList.toggle('on',lbTab==='day');$('tabAll').classList.toggle('on',lbTab!=='day');
+ $('lbCap').textContent=lbTab==='day'?'今天（台灣時間 0 點起）每個人的最高分 · 滿分 500':'每個人的最高分 · 單人和雙人都算 · 滿分 500';
+ if(lbQ){lbQ.off();lbQ=null;netDown()}netUp();lbQ=fdb.ref(lbTab==='day'?'lbd/'+dayKey():'lb');
  lbQ.on('value',snap=>{const arr=[];snap.forEach(c=>{const v=c.val();if(v&&typeof v.best==='number'&&v.best>0)arr.push(v)});
   arr.sort((a,b)=>b.best-a.best||(a.at||0)-(b.at||0));
   const mine=nameKey(myName||$('nick').value||'');let rank=0,prev=null;
   $('lbList').innerHTML=arr.map((v,i)=>{if(v.best!==prev){rank=i+1;prev=v.best}
    return`<li class="${nameKey(v.name)===mine&&mine?'me':''}"><span class="r">${rank}</span><span class="n">${esc(v.name)}</span><b>${v.best|0}</b></li>`}).join('');
-  $('lbMsg').textContent=arr.length?'':'還沒有人上榜，快來搶第一名！';
+  $('lbMsg').textContent=arr.length?'':(lbTab==='day'?'今天還沒有人上榜，快來搶今日第一！':'還沒有人上榜，快來搶第一名！');
   $('lbCount').textContent=arr.length?`共 ${arr.length} 人`:'';const meEl=$('lbList').querySelector('li.me');$('lbMe').hidden=!meEl},()=>{$('lbMsg').textContent='讀取失敗，請稍後再試。'});
 }
 $('lbMe').onclick=()=>{const el=$('lbList').querySelector('li.me');if(el){sClick();el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}};
@@ -946,6 +958,7 @@ document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 $('again').onclick=()=>{sClick();startSolo()};
 function goHome(){sClick();knifeHide();scrapeOff();$('ov').classList.remove('on');if(mode==='pk'||ref){leave();return}showLobby(false)}
 $('home1').onclick=goHome;$('homeBtn').onclick=goHome;
+$('tabDay').onclick=()=>{if(lbTab!=='day'){lbTab='day';openLB()}};$('tabAll').onclick=()=>{if(lbTab!=='all'){lbTab='all';openLB()}};
 $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbClose').onclick=closeLB;
 $('mute').onclick=()=>{setMute(!muted);if(!muted){audio();sClick()}};setMute(muted);
 $('solo').onclick=async()=>{audio();sClick();
